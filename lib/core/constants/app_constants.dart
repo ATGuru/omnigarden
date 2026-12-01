@@ -18,6 +18,13 @@ abstract final class AppConstants {
   static const animNormal = Duration(milliseconds: 300);
   static const animSlow   = Duration(milliseconds: 500);
 
+  /// Catalog size published with v1.0.1 after the database trim.
+  /// The paused Supabase project was not queried for a fresh row count.
+  static const plantCatalogLabel = '1,700+';
+
+  /// Span of [frostDates], from the first key through the last.
+  static const zoneCoverageLabel = 'US Zones 3a–9b';
+
   // ── Phase 1 hard-coded frost dates by zone ──────────────
   // Format: zone -> { lastFrost (spring), firstFrost (fall) }
   static const Map<String, Map<String, String>> frostDates = {

@@ -13,9 +13,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'shared/utils/cache_provider.dart';
-import 'shared/utils/cache_service.dart';
 import 'shared/utils/notification_service.dart';
-import 'shared/utils/garden_scheduler.dart';
 
 Future<void> _requestStartupPermissions() async {
   if (!Platform.isAndroid) return;

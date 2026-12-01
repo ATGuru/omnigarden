@@ -8,16 +8,12 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../core/router/app_router.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../shared/widgets/og_widgets.dart';
 import '../../../shared/utils/supabase_service.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../plants/models/plant.dart';
 import '../../plants/providers/plant_providers.dart';
-import '../../gardens/providers/featured_garden_provider.dart';
-import '../../gardens/models/featured_garden.dart';
-import '../../gardens/screens/featured_garden_screen.dart';
 
 final _client = Supabase.instance.client;
 
@@ -144,7 +140,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       _QuickActionRow(
                         emoji: '🔍',
                         title: 'Search Plants',
-                        subtitle: '2,200+ varieties',
+                        subtitle: '${AppConstants.plantCatalogLabel} varieties',
                         onTap: () => context.go('/search'),
                       ),
                       const SizedBox(height: 8),
@@ -210,10 +206,7 @@ class _DashboardHero extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authAsync = ref.watch(authStateNotifierProvider);
     final zone     = authAsync.value?.zone ?? 'Zone 6a';
-    final zip      = authAsync.value?.zip ?? '';
     final location = authAsync.value?.location;
-    
-    final month = DateTime.now().month;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final tip = _getSeasonalTip(location);
     final frost = AppConstants.frostDates[zone];

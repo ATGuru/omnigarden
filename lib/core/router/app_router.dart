@@ -11,11 +11,8 @@ import '../../features/auth/screens/onboarding_screen.dart';
 import '../../features/gardens/screens/featured_garden_screen.dart';
 import '../../features/gardens/models/featured_garden.dart';
 import '../../features/gardens/models/garden.dart';
-import '../../features/gardens/models/garden_plant.dart';
 import '../../features/gardens/screens/garden_plant_screen.dart';
 import '../../features/gardens/screens/garden_detail_screen.dart';
-import '../../features/gardens/screens/garden_plan_screen.dart';
-import '../../features/gardens/screens/garden_lunar_screen.dart';
 import '../../features/gardens/screens/journal_entry_detail_screen.dart';
 import '../../features/settings/screens/sources_screen.dart';
 import '../../features/settings/screens/guide_screen.dart';
@@ -65,8 +62,9 @@ abstract final class AppRoutes {
 // ── Provider ─────────────────────────────────────────────
 @riverpod
 GoRouter appRouter(AppRouterRef ref) {
-  final notifier = ref.watch(authStateNotifierProvider.notifier);
-  
+  // Keep the auth notifier alive so redirect sees session changes.
+  ref.watch(authStateNotifierProvider.notifier);
+
   final listenable = _AuthChangeNotifier(ref);
   ref.onDispose(listenable.dispose);
 
@@ -218,23 +216,6 @@ GoRouter appRouter(AppRouterRef ref) {
       ),
     ],
     errorBuilder: (_, state) => _RouterErrorScreen(error: state.error),
-  );
-}
-
-// ── Placeholder screens for Phase 2 features ─────────────
-class _ComingSoonScreen extends StatelessWidget {
-  const _ComingSoonScreen({required this.label});
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Center(
-      child: Text(
-        '$label\nComing in Phase 2',
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodyMedium,
-      ),
-    ),
   );
 }
 

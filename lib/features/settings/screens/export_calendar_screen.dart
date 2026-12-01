@@ -34,7 +34,7 @@ class _ExportCalendarScreenState extends ConsumerState<ExportCalendarScreen> {
           .select('plant_id, plants(common_name, emoji, plant_calendar(*))')
           .inFilter('garden_id', gardenIds);
 
-      final plants = (plantRows as List).map((row) {
+      final plants = plantRows.map((row) {
         final plant = row['plants'] as Map<String, dynamic>? ?? {};
         final calendars = plant['plant_calendar'] as List? ?? [];
         final calendar = calendars.isNotEmpty

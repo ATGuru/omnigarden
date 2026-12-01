@@ -143,7 +143,7 @@ class AuthStateNotifier extends _$AuthStateNotifier {
     String? zone = prefs.getString(_zoneKey);
     String? location = prefs.getString('user_location');
 
-    if (user != null && (zip == null || zone == null)) {
+    if (zip == null || zone == null) {
       final profile = await _fetchProfile(user.id);
       if (profile != null) {
         zip = profile['zip'];
@@ -155,10 +155,8 @@ class AuthStateNotifier extends _$AuthStateNotifier {
       }
     }
 
-    if (user != null) {
-      final scheduler = ref.read(gardenSchedulerProvider);
-      unawaited(scheduler.scheduleAll(user.id, zone ?? 'Zone 6a'));
-    }
+    final scheduler = ref.read(gardenSchedulerProvider);
+    unawaited(scheduler.scheduleAll(user.id, zone ?? 'Zone 6a'));
 
     final current = state.value ?? const AuthState();
     state = AsyncData(current.copyWith(

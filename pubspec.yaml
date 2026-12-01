@@ -18,7 +18,7 @@ dependencies:
   # Navigation
   go_router: ^13.2.0
 
-  # Supabase (stubbed in Phase 1 — wired in Phase 2)
+  # Supabase (database, auth, storage)
   supabase_flutter: ^2.3.4
   flutter_dotenv: ^5.1.0
 
