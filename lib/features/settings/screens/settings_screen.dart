@@ -5,13 +5,12 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/theme_provider.dart';
-import '../../../shared/widgets/og_widgets.dart';
 import '../../auth/providers/auth_provider.dart';
-import '../../../shared/utils/notification_service.dart';
 import '../utils/export_service.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -75,6 +74,13 @@ class SettingsScreen extends ConsumerWidget {
 
           // ── Notifications ─────────────────────────────────
           _SectionHeader(label: 'Notifications'),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'These switches are not saved yet. Reminders follow your garden calendar. Turn notifications off in your phone settings.',
+              style: AppTypography.bodyS(color: AppColors.warmGray),
+            ),
+          ),
           const _NotificationSettings(),
           const SizedBox(height: 24),
 
@@ -156,9 +162,13 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           _InfoRow(emoji: '📦', label: 'Version', value: '1.0.1 (Beta)'),
           const SizedBox(height: 8),
-          _InfoRow(emoji: '🌍', label: 'Zone coverage', value: 'US Zones 4a–10b'),
+          _InfoRow(emoji: '🌍', label: 'Zone coverage', value: AppConstants.zoneCoverageLabel),
           const SizedBox(height: 8),
-          _InfoRow(emoji: '🪴', label: 'Plant database', value: '2,200+ varieties'),
+          _InfoRow(
+            emoji: '🪴',
+            label: 'Plant database',
+            value: '${AppConstants.plantCatalogLabel} varieties',
+          ),
           const SizedBox(height: 24),
 
           // ── Session ───────────────────────────────────────
@@ -361,7 +371,6 @@ class _NotificationSettingsState extends ConsumerState<_NotificationSettings> {
 // ── Settings Methods ────────────────────────────────────────
 
 void _showChangePassword(BuildContext context) {
-  final currentCtrl = TextEditingController();
   final newCtrl = TextEditingController();
   final confirmCtrl = TextEditingController();
   showDialog(

@@ -5,9 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../shared/widgets/og_widgets.dart';
 
 class SourcesScreen extends ConsumerWidget {
   const SourcesScreen({super.key});
@@ -120,7 +118,7 @@ class SourcesScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'omnigarden.app',
+                      'github.com/ATGuru/omnigarden',
                       style: AppTypography.bodyS(color: AppColors.warmGray),
                     ),
                   ],

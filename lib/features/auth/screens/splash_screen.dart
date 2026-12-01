@@ -148,7 +148,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
 // Wordmark widget
 class _WordmarkWidget extends StatelessWidget {
-  const _WordmarkWidget({super.key});
+  const _WordmarkWidget();
 
   @override
   Widget build(BuildContext context) {

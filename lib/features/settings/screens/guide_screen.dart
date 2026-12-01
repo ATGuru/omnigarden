@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../shared/widgets/og_widgets.dart';
 
 class GuideScreen extends ConsumerWidget {
   const GuideScreen({super.key});
@@ -60,12 +60,12 @@ class GuideScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'OmniGarden is a comprehensive gardening companion built specifically for Midwest growers. It combines a curated 2,200+ plant encyclopedia, personalized planting calendars based on your USDA hardiness zone, a detailed garden journal, and lunar gardening guidance—all in one powerful app.',
+                    'OmniGarden is a gardening companion built for Midwest growers. It combines a curated ${AppConstants.plantCatalogLabel} plant encyclopedia, planting calendars based on your USDA hardiness zone, a garden journal, and lunar gardening notes.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Set your ZIP code once and everything—planting dates, frost warnings, seasonal tips—automatically adjusts to your exact location. Whether you\'re in Chicago\'s Zone 6a or Minneapolis\'s Zone 4b, OmniGarden delivers hyper-local guidance for your specific climate.',
+                    'Set your ZIP code once. Planting dates and frost dates then follow the USDA hardiness zone stored for that ZIP code.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                   const SizedBox(height: 12),
@@ -117,7 +117,7 @@ class GuideScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'The "Start Soon" section highlights plants coming up in your planting calendar within the next 2-4 weeks. This helps you prepare seeds, gather supplies, and plan your garden tasks. Each plant card shows the optimal planting window and quick access to detailed care instructions.',
+                    'Start Soon lists plants you have added to your gardens, ordered by how close their indoor-start month is to today. The section stays empty until a garden has plants.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                   const SizedBox(height: 12),
@@ -127,7 +127,7 @@ class GuideScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Tap any plant in the "Start Soon" section to see its full profile including growth stages, companion plants, spacing requirements, watering needs, and your local planting windows. The home screen learns from your garden activity and prioritizes the most relevant plants for your current season.',
+                    'Tap a plant in Start Soon to open its profile, including growth stages, companions, spacing, watering, and the planting window for your zone. The list comes from the plants in your gardens and your ZIP code\'s zone.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                 ],
@@ -157,14 +157,14 @@ class GuideScreen extends ConsumerWidget {
                 children: [
                   const SizedBox(height: 12),
                   Text(
-                    'Explore 2,200+ Plant Varieties',
+                    'Explore ${AppConstants.plantCatalogLabel} Plant Varieties',
                     style: AppTypography.bodyM(
                       color: isDark ? AppColors.cream : AppColors.ink,
                     ).copyWith(height: 1.4),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Browse or search through our curated database of over 2,200 plant varieties covering vegetables, herbs, fruits, and flowers suited for Midwest growing conditions. Use the search bar to find plants by common name, scientific name, or characteristics like "drought tolerant" or "shade loving."',
+                    'Search the curated list of ${AppConstants.plantCatalogLabel} plants by common name or scientific name.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                   const SizedBox(height: 12),
@@ -174,7 +174,7 @@ class GuideScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Use advanced filter options to narrow down the perfect plants for your garden. Filter by plant category (vegetables, herbs, flowers, fruits), growing conditions (sun requirements, water needs, soil type), mature height, days to maturity, and even specific uses like "container gardening" or "pollinator friendly."',
+                    'The filter sheet can mark category, sun, water, planting method, and zone. Those choices are shown on the search screen, and they are not applied to the result list yet.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                   const SizedBox(height: 12),
@@ -216,7 +216,7 @@ class GuideScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Your calendar shows personalized indoor start, transplant, and direct sow windows for every plant in the database, precisely calculated for your specific USDA hardiness zone. Each colored bar represents optimal timing: light blue for indoor sowing, orange-red for transplanting, and green for direct outdoor sowing.',
+                    'Your calendar lists plants you have added to your gardens. For your USDA hardiness zone it marks the indoor-start month, the transplant month, and the harvest month. Light blue is start indoors, orange-red is transplant, and green is harvest.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                   const SizedBox(height: 12),
@@ -231,7 +231,7 @@ class GuideScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Your calendar automatically includes every plant you\'ve added to your gardens, plus you can search and view timing for any plant in the database. This helps you plan succession planting, coordinate crop rotations, and ensure continuous harvests throughout the growing season.',
+                    'The calendar includes each plant you have added to a garden. To see timing for another plant, open it from Search and look at its zone timeline, or add it to a garden.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                 ],
@@ -335,7 +335,7 @@ class GuideScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Manage notification preferences for planting reminders. Get alerts when it\'s time to start seeds indoors, transplant seedlings, or direct sow crops. You can customize which types of notifications you receive and when they arrive, ensuring you never miss critical planting windows.',
+                    'Planting reminders follow the calendar for plants in your gardens. The notification switches on the Settings screen are not saved yet. Turn notifications off in your phone settings.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                   const SizedBox(height: 12),
@@ -345,7 +345,7 @@ class GuideScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'The Danger Zone section allows you to sign out of your account or permanently delete your account and all associated data. Sign out simply logs you out while preserving your data for future use. Delete account permanently removes everything—gardens, journal entries, photos, and personal information—so use this option carefully.',
+                    'Sign out is under Session. It logs you out and keeps your cloud data. Delete account, under Danger Zone, removes your gardens, plants, journal entries, and profile data. Fully removing the login itself may still need a note to support, which the app tells you after the delete.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                 ],

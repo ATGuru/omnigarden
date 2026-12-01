@@ -1,0 +1,35 @@
+name: Flutter
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # The app lists .env as an asset. Tests do not call Supabase.
+      - name: Create a placeholder .env
+        run: cp .env.example .env
+
+      - name: Install packages
+        run: flutter pub get
+
+      # Infos stay visible. They do not fail the job.
+      # Current stable Flutter reports package:flutter/material.dart as
+      # deprecated in favor of package:material_ui. Moving the app over is a
+      # separate migration.
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        run: flutter test

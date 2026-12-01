@@ -3,13 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/og_widgets.dart';
 import '../../../shared/utils/supabase_service.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../plants/models/plant.dart';
-import '../../plants/providers/plant_providers.dart';
 
 final _client = Supabase.instance.client;
 
@@ -176,7 +174,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                 const SizedBox(width: 14),
                                 _LegendDot(color: AppColors.terracotta, label: 'Transplant'),
                                 const SizedBox(width: 14),
-                                _LegendDot(color: AppColors.leaf, label: 'Direct sow'),
+                                _LegendDot(color: AppColors.leaf, label: 'Harvest'),
                               ],
                             ),
                           ),

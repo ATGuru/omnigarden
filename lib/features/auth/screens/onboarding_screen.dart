@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
@@ -31,7 +32,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     ),
     _OnboardingPage(
       emoji: '📚',
-      title: '1,700+ Plants\nAt Your Fingertips.',
+      title: '${AppConstants.plantCatalogLabel} Plants\nAt Your Fingertips.',
       subtitle: 'Full growing guides for vegetables, herbs, fruits, and flowers. Soil tips, watering schedules, pest alerts, harvesting guides, and more.',
     ),
     _OnboardingPage(

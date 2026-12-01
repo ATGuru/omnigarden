@@ -7,10 +7,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/router/app_router.dart';
 import '../../../shared/widgets/og_widgets.dart';
 import '../providers/plant_providers.dart';
-import '../models/plant.dart';
 
 // ── Search Filters Model ───────────────────────────────────────
 
@@ -235,7 +233,7 @@ class _PlantSearchScreenState extends ConsumerState<PlantSearchScreen> {
                         } else {
                           Future.delayed(const Duration(milliseconds: 300), () {
                             if (_ctrl.text == v) {
-                              ref.read(plantSearchQueryProvider.notifier).state = v;
+                              ref.read(plantSearchQueryProvider.notifier).update(v);
                             }
                           });
                         }

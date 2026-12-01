@@ -1,13 +1,17 @@
 # OmniGarden 🌱
 A mobile gardening app for Midwest US gardeners. Plan your garden, track your plants, and get personalized planting calendars based on your USDA hardiness zone.
 
-**Version:** 1.0.0 Beta  
-**Platform:** Android  
+**Version:** 1.0.1 Beta  
+**Platform:** Android (APK from GitHub Releases)  
 **Developer:** James Sutherland (AllTechGuru)  
 **Contact:** guru_morgan@atguru.xyz
 
 ## Download
-[⬇️ Download OmniGarden Beta APK](https://github.com/ATGuru/omnigarden/releases/download/v1.0.0-beta/app-release.apk)
+The current beta is 1.0.1.
+
+[Download OmniGarden 1.0.1 Beta APK](https://github.com/ATGuru/omnigarden/releases/download/v1.0.1-beta/omnigarden-v1.0.1.apk)
+
+Release page: https://github.com/ATGuru/omnigarden/releases/tag/v1.0.1-beta
 
 ## Screenshots
 <p float="left">
@@ -30,17 +34,29 @@ A mobile gardening app for Midwest US gardeners. Plan your garden, track your pl
 - 🔒 Secure cloud sync via Supabase
 
 ## Tech Stack
-- Flutter 3.41.4
+- Flutter 3.41.4 for the 1.0.1 release build. Analyze and test were checked on Flutter 3.50.1 (stable, Dart 3.14.0). GitHub Actions uses the current stable channel.
 - Riverpod (state management)
 - Supabase (database, auth, storage)
 - go_router (navigation)
 - freezed (data classes)
 
 ## Target Regions
-Optimized for Midwest US gardeners — USDA hardiness zones 5a through 7b.
+Optimized for Midwest US gardeners — USDA hardiness zones 5a through 7b. Frost dates in the app cover zones 3a through 9b.
+
+## Running checks
+`flutter test` needs a file named `.env` in this folder because the app bundles that file. The tests do not read those values or call Supabase.
+
+1. Copy `.env.example` to `.env`. The example values are placeholders.
+2. Run `flutter pub get`, then `flutter analyze --no-fatal-infos`, then `flutter test`.
+
+GitHub Actions runs those same commands. `flutter analyze --no-fatal-infos` is the check that passes. A plain `flutter analyze` still prints notes from current stable Flutter and exits with a failure code. Most of those notes are the upcoming move from `package:flutter/material.dart` to `package:material_ui`, plus style hints such as `prefer_const`.
+
+To open the app on a phone or emulator, replace the placeholders in `.env` with your Supabase project URL and publishable key. `.env` is gitignored. Leave it out of git.
+
+An Android build also needs `android/key.properties` (gitignored) pointing at the upload keystore. Gradle reads that release signing block while it configures the Android project, so the file has to be present before `flutter run` or `flutter build apk`. The file was added in commit `31abc81` and removed from tracking in `d2f35b0`. The old copy is still in git history. History was left in place, and the signing settings in the project are the same as before.
 
 ## Privacy Policy
 https://atguru.github.io/omnigarden-privacy/
 
 ## License
-Copyright (c) 2026 James Sutherland. All Rights Reserved. See LICENSE for details.
+MIT License. See LICENSE.

@@ -1,11 +1,9 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -42,34 +40,6 @@ final _gardenPlantsProvider = FutureProvider.family<List<Map<String, dynamic>>, 
 
   return list;
 });
-
-// ── Media Helper Functions ────────────────────────────────────────
-
-Widget _buildMediaHeader(String url) {
-  final isVideo = url.contains('.mp4') || url.contains('.mov') || 
-                  url.contains('.avi') || url.contains('.video');
-  if (isVideo) {
-    return Container(
-      width: double.infinity,
-      height: 220,
-      color: Colors.black,
-      child: const Center(
-        child: Icon(Icons.play_circle_fill, color: AppColors.leaf, size: 64),
-      ),
-    );
-  }
-  return Image.network(
-    url,
-    width: double.infinity,
-    height: 220,
-    fit: BoxFit.cover,
-    errorBuilder: (_, __, ___) => Container(
-      height: 220,
-      color: AppColors.surfaceDark,
-      child: const Center(child: Text('📷', style: TextStyle(fontSize: 40))),
-    ),
-  );
-}
 
 // ── Main Screen ────────────────────────────────────────────────────
 
@@ -360,7 +330,6 @@ class _JournalTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final entriesAsync = ref.watch(journalNotifierProvider(gardenId));
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return entriesAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -405,97 +374,6 @@ class _JournalTab extends ConsumerWidget {
     );
   }
 
-  void _showJournalEntryDetail(BuildContext context, JournalEntry entry) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dateStr = '${entry.entryDate.month}/${entry.entryDate.day}/${entry.entryDate.year}';
-    
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.8,
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.surfaceDark : Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: Column(
-          children: [
-            // Handle bar
-            Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: AppColors.warmGray.withOpacity(0.3),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            
-            // Content
-            Expanded(
-              child: Column(
-                children: [
-                  // Hero image header
-                  if (entry.photoUrl != null)
-                    _buildMediaWidget(entry.photoUrl!),
-                  // Scrollable content below
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Date title
-                          Text(
-                            dateStr,
-                            style: AppTypography.displayM(
-                              color: isDark ? AppColors.cream : AppColors.ink,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          
-                          // Note
-                          if (entry.note != null && entry.note!.isNotEmpty) ...[
-                            Text(
-                              entry.note!,
-                              style: AppTypography.bodyM(
-                                color: isDark ? AppColors.cream : AppColors.ink,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                          ],
-                          
-                          // Tags
-                          if (entry.tags != null && entry.tags!.isNotEmpty)
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: entry.tags!.map((tag) => Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: AppColors.fern.withOpacity(0.15),
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(color: AppColors.leaf.withOpacity(0.4)),
-                                ),
-                                child: Text(
-                                  tag,
-                                  style: AppTypography.bodyS(color: AppColors.leaf),
-                                ),
-                              )).toList(),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 // ── Journal Entry Card ────────────────────────────────────
@@ -650,33 +528,6 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
     super.dispose();
   }
 
-  Future<bool> _requestMediaPermissions() async {
-    if (!Platform.isAndroid) return true;
-    
-    // Android 13+ uses granular permissions
-    final sdkInt = await _getAndroidSdkInt();
-    if (sdkInt >= 33) {
-      final photos = await Permission.photos.request();
-      final videos = await Permission.videos.request();
-      final camera = await Permission.camera.request();
-      return photos.isGranted && videos.isGranted && camera.isGranted;
-    } else {
-      final storage = await Permission.storage.request();
-      final camera = await Permission.camera.request();
-      return storage.isGranted && camera.isGranted;
-    }
-  }
-
-  Future<int> _getAndroidSdkInt() async {
-    try {
-      if (Platform.isAndroid) {
-        final sdkVersion = await const MethodChannel('flutter/platform')
-            .invokeMethod<String>('Android.getBuildVersion.SDK_INT');
-        return int.tryParse(sdkVersion ?? '0') ?? 0;
-      }
-    } catch (_) {}
-    return 0;
-  }
 
   Future<void> _pickMedia(ImageSource source) async {
     final pickedPhotos = await _picker.pickMultipleMedia(
@@ -684,9 +535,7 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
       maxHeight: 1920,
       imageQuality: 85,
     );
-    
-    if (pickedPhotos == null) return;
-    
+
     setState(() {
       _uploadingPhoto = true;
       _selectedMedia = pickedPhotos.map((media) => {

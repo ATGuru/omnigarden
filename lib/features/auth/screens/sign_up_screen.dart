@@ -27,7 +27,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   // Math captcha
   int _captchaA = 0;
   int _captchaB = 0;
-  String _captchaAnswer = '';
   bool _captchaVerified = false;
   final _captchaCtrl = TextEditingController();
 
