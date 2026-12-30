@@ -3,81 +3,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/og_widgets.dart';
 import '../providers/plant_providers.dart';
+import '../search_filters.dart';
 
-// ── Search Filters Model ───────────────────────────────────────
-
-class SearchFilters {
-  final List<String> categories;
-  final String? sunRequirement;
-  final String? waterNeed;
-  final List<String> plantingMethods;
-  final int minDaysToHarvest;
-  final int maxDaysToHarvest;
-  final String companionPlants;
-  final bool zoneCompatibleOnly;
-
-  const SearchFilters({
-    this.categories = const [],
-    this.sunRequirement,
-    this.waterNeed,
-    this.plantingMethods = const [],
-    this.minDaysToHarvest = 0,
-    this.maxDaysToHarvest = 365,
-    this.companionPlants = '',
-    this.zoneCompatibleOnly = false,
-  });
-
-  bool get hasActiveFilters =>
-      categories.isNotEmpty ||
-      sunRequirement != null ||
-      waterNeed != null ||
-      plantingMethods.isNotEmpty ||
-      minDaysToHarvest > 0 ||
-      companionPlants.isNotEmpty ||
-      zoneCompatibleOnly;
-
-  int get activeCount {
-    int count = 0;
-    if (categories.isNotEmpty) count++;
-    if (sunRequirement != null) count++;
-    if (waterNeed != null) count++;
-    if (plantingMethods.isNotEmpty) count++;
-    if (minDaysToHarvest > 0) count++;
-    if (companionPlants.isNotEmpty) count++;
-    if (zoneCompatibleOnly) count++;
-    return count;
-  }
-
-  SearchFilters copyWith({
-    List<String>? categories,
-    String? sunRequirement,
-    bool clearSun = false,
-    String? waterNeed,
-    bool clearWater = false,
-    List<String>? plantingMethods,
-    int? minDaysToHarvest,
-    int? maxDaysToHarvest,
-    String? companionPlants,
-    bool? zoneCompatibleOnly,
-  }) {
-    return SearchFilters(
-      categories: categories ?? this.categories,
-      sunRequirement: clearSun ? null : sunRequirement ?? this.sunRequirement,
-      waterNeed: clearWater ? null : waterNeed ?? this.waterNeed,
-      plantingMethods: plantingMethods ?? this.plantingMethods,
-      minDaysToHarvest: minDaysToHarvest ?? this.minDaysToHarvest,
-      maxDaysToHarvest: maxDaysToHarvest ?? this.maxDaysToHarvest,
-      companionPlants: companionPlants ?? this.companionPlants,
-      zoneCompatibleOnly: zoneCompatibleOnly ?? this.zoneCompatibleOnly,
-    );
-  }
-}
+export '../search_filters.dart';
 
 // ── Plant Search Screen ────────────────────────────────────────
 
@@ -91,6 +26,21 @@ class PlantSearchScreen extends ConsumerStatefulWidget {
 class _PlantSearchScreenState extends ConsumerState<PlantSearchScreen> {
   final _ctrl = TextEditingController();
   SearchFilters _filters = const SearchFilters();
+  String _zone = 'Zone 6a';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadZone();
+  }
+
+  Future<void> _loadZone() async {
+    final prefs = await SharedPreferences.getInstance();
+    final zone = prefs.getString('user_zone');
+    if (zone != null && zone.isNotEmpty && mounted) {
+      setState(() => _zone = zone);
+    }
+  }
 
   Future<void> _refresh() async {
     ref.invalidate(plantSearchResultsProvider);
@@ -306,6 +256,15 @@ class _PlantSearchScreenState extends ConsumerState<PlantSearchScreen> {
                         label: _filters.waterNeed!,
                         onRemove: () => setState(() => _filters = _filters.copyWith(clearWater: true)),
                       ),
+                    for (final method in _filters.plantingMethods)
+                      _ActiveFilterChip(
+                        label: method,
+                        onRemove: () => setState(() => _filters = _filters.copyWith(
+                          plantingMethods: _filters.plantingMethods
+                              .where((m) => m != method)
+                              .toList(),
+                        )),
+                      ),
                     if (_filters.zoneCompatibleOnly)
                       _ActiveFilterChip(
                         label: 'Zone compatible',
@@ -332,7 +291,12 @@ class _PlantSearchScreenState extends ConsumerState<PlantSearchScreen> {
                       onClear: (q) =>
                           ref.read(recentSearchesProvider.notifier).remove(q),
                     )
-                  : _SearchResults(query: query, filters: _filters, onRefresh: _refresh),
+                  : _SearchResults(
+                      query: query,
+                      filters: _filters,
+                      zone: _zone,
+                      onRefresh: _refresh,
+                    ),
             ),
           ],
         ),
@@ -654,9 +618,15 @@ class _RecentSearches extends StatelessWidget {
 // ── Search Results ─────────────────────────────────────────────
 
 class _SearchResults extends ConsumerWidget {
-  const _SearchResults({required this.query, required this.filters, required this.onRefresh});
+  const _SearchResults({
+    required this.query,
+    required this.filters,
+    required this.zone,
+    required this.onRefresh,
+  });
   final String query;
   final SearchFilters filters;
+  final String zone;
   final VoidCallback onRefresh;
 
   @override
@@ -670,8 +640,9 @@ class _SearchResults extends ConsumerWidget {
         message: e.toString(),
         onRetry: () => ref.invalidate(plantSearchResultsProvider),
       ),
-      data: (plants) {
-        if (plants.isEmpty) {
+      data: (unfiltered) {
+        final plants = applySearchFilters(unfiltered, filters, zone: zone);
+        if (unfiltered.isEmpty) {
           return Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -682,6 +653,23 @@ class _SearchResults extends ConsumerWidget {
                     style: AppTypography.displayM(color: AppColors.warmGray)),
                 const SizedBox(height: 8),
                 Text('Try a common name or variety.', style: AppTypography.bodyS()),
+              ],
+            ),
+          );
+        }
+
+        if (plants.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('🥀', style: TextStyle(fontSize: 48)),
+                const SizedBox(height: 16),
+                Text('No plants match these filters',
+                    style: AppTypography.displayM(color: AppColors.warmGray)),
+                const SizedBox(height: 8),
+                Text('Clear a filter chip or try another search.',
+                    style: AppTypography.bodyS()),
               ],
             ),
           );

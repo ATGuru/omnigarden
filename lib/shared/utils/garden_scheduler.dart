@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../features/settings/notification_preferences.dart';
 import 'notification_service.dart';
 
 final gardenSchedulerProvider = Provider<GardenScheduler>((ref) {
@@ -18,11 +19,26 @@ class GardenScheduler {
 
   // Call this on login and after any garden change
   Future<void> scheduleAll(String userId, String zone) async {
-    await _notifications.cancelAll();
+    final reminderPrefs = await NotificationPreferences.load();
+    if (reminderPrefs.allDisabled) {
+      await _notifications.cancelAll();
+      await NotificationPreferences.saveScheduledIds(
+        indoorIds: const [],
+        transplantIds: const [],
+        harvestIds: const [],
+        weeklyIds: const [],
+      );
+      return;
+    }
+
+    final indoorIds = <int>[];
+    final transplantIds = <int>[];
+    final harvestIds = <int>[];
+    final weeklyIds = <int>[];
 
     final client = Supabase.instance.client;
 
-    // Get all user's garden plants with calendar data
+    // Fetch first so a paused backend cannot wipe reminders that should stay on.
     final res = await client
         .from('garden_plants')
         .select('''
@@ -37,7 +53,17 @@ class GardenScheduler {
         ''')
         .eq('gardens.user_id', userId);
 
-    if ((res as List).isEmpty) return;
+    await _notifications.cancelAll();
+
+    if ((res as List).isEmpty) {
+      await NotificationPreferences.saveScheduledIds(
+        indoorIds: const [],
+        transplantIds: const [],
+        harvestIds: const [],
+        weeklyIds: const [],
+      );
+      return;
+    }
 
     int notifId = 100; // start above 0 to avoid conflicts
 
@@ -61,47 +87,67 @@ class GardenScheduler {
       final harvest     = calendar['harvest']       as String?;
 
       // Schedule indoor start
-      if (indoorStart != null && indoorStart != 'N/A') {
+      if (reminderPrefs.indoorStart &&
+          indoorStart != null &&
+          indoorStart != 'N/A') {
         final date = _parseDateString(indoorStart);
         if (date != null) {
+          final id = notifId++;
           await _notifications.scheduleNotification(
-            id: notifId++,
+            id: id,
             title: '$emoji Time to start $name indoors!',
             body: 'Today is the day to sow your $name seeds indoors.',
             scheduledDate: date,
           );
+          indoorIds.add(id);
         }
       }
 
       // Schedule transplant
-      if (transplant != null && transplant != 'N/A') {
+      if (reminderPrefs.transplant &&
+          transplant != null &&
+          transplant != 'N/A') {
         final date = _parseDateString(transplant);
         if (date != null) {
+          final id = notifId++;
           await _notifications.scheduleNotification(
-            id: notifId++,
+            id: id,
             title: '$emoji Time to transplant $name!',
             body: 'Your $name seedlings are ready to go outside.',
             scheduledDate: date,
           );
+          transplantIds.add(id);
         }
       }
 
       // Schedule harvest start
-      if (harvest != null && harvest != 'N/A') {
+      if (reminderPrefs.harvest && harvest != null && harvest != 'N/A') {
         final date = _parseDateString(harvest.split('–').first.trim());
         if (date != null) {
+          final id = notifId++;
           await _notifications.scheduleNotification(
-            id: notifId++,
+            id: id,
             title: '$emoji $name harvest time!',
             body: 'Check your $name — it should be ready to harvest.',
             scheduledDate: date,
           );
+          harvestIds.add(id);
         }
       }
     }
 
     // Weekly reminder — every Sunday at 8am
-    await _scheduleWeeklyReminder(notifId);
+    if (reminderPrefs.weekly) {
+      await _scheduleWeeklyReminder(notifId);
+      weeklyIds.add(notifId);
+    }
+
+    await NotificationPreferences.saveScheduledIds(
+      indoorIds: indoorIds,
+      transplantIds: transplantIds,
+      harvestIds: harvestIds,
+      weeklyIds: weeklyIds,
+    );
   }
 
   Future<void> _scheduleWeeklyReminder(int id) async {

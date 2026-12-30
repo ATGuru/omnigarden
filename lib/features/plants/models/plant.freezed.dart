@@ -27,6 +27,7 @@ mixin _$Plant {
   String get sunRequirement => throw _privateConstructorUsedError;
   String get waterNeeds => throw _privateConstructorUsedError;
   String get matureHeight => throw _privateConstructorUsedError;
+  String get category => throw _privateConstructorUsedError;
   List<String> get companions => throw _privateConstructorUsedError;
   int get daysToMaturity => throw _privateConstructorUsedError;
   String? get imageUrl => throw _privateConstructorUsedError;
@@ -66,6 +67,7 @@ abstract class $PlantCopyWith<$Res> {
       String sunRequirement,
       String waterNeeds,
       String matureHeight,
+      String category,
       List<String> companions,
       int daysToMaturity,
       String? imageUrl,
@@ -107,6 +109,7 @@ class _$PlantCopyWithImpl<$Res, $Val extends Plant>
     Object? sunRequirement = null,
     Object? waterNeeds = null,
     Object? matureHeight = null,
+    Object? category = null,
     Object? companions = null,
     Object? daysToMaturity = null,
     Object? imageUrl = freezed,
@@ -155,6 +158,10 @@ class _$PlantCopyWithImpl<$Res, $Val extends Plant>
       matureHeight: null == matureHeight
           ? _value.matureHeight
           : matureHeight // ignore: cast_nullable_to_non_nullable
+              as String,
+      category: null == category
+          ? _value.category
+          : category // ignore: cast_nullable_to_non_nullable
               as String,
       companions: null == companions
           ? _value.companions
@@ -251,6 +258,7 @@ abstract class _$$PlantImplCopyWith<$Res> implements $PlantCopyWith<$Res> {
       String sunRequirement,
       String waterNeeds,
       String matureHeight,
+      String category,
       List<String> companions,
       int daysToMaturity,
       String? imageUrl,
@@ -290,6 +298,7 @@ class __$$PlantImplCopyWithImpl<$Res>
     Object? sunRequirement = null,
     Object? waterNeeds = null,
     Object? matureHeight = null,
+    Object? category = null,
     Object? companions = null,
     Object? daysToMaturity = null,
     Object? imageUrl = freezed,
@@ -338,6 +347,10 @@ class __$$PlantImplCopyWithImpl<$Res>
       matureHeight: null == matureHeight
           ? _value.matureHeight
           : matureHeight // ignore: cast_nullable_to_non_nullable
+              as String,
+      category: null == category
+          ? _value.category
+          : category // ignore: cast_nullable_to_non_nullable
               as String,
       companions: null == companions
           ? _value._companions
@@ -430,6 +443,7 @@ class _$PlantImpl implements _Plant {
       required this.sunRequirement,
       required this.waterNeeds,
       required this.matureHeight,
+      this.category = '',
       final List<String> companions = const [],
       required this.daysToMaturity,
       this.imageUrl,
@@ -471,6 +485,9 @@ class _$PlantImpl implements _Plant {
   final String waterNeeds;
   @override
   final String matureHeight;
+  @override
+  @JsonKey()
+  final String category;
   final List<String> _companions;
   @override
   @JsonKey()
@@ -539,7 +556,7 @@ class _$PlantImpl implements _Plant {
 
   @override
   String toString() {
-    return 'Plant(id: $id, commonName: $commonName, latinName: $latinName, emoji: $emoji, sunRequirement: $sunRequirement, waterNeeds: $waterNeeds, matureHeight: $matureHeight, companions: $companions, daysToMaturity: $daysToMaturity, imageUrl: $imageUrl, pestsDiseases: $pestsDiseases, soilRequirements: $soilRequirements, wateringTips: $wateringTips, harvestingTips: $harvestingTips, propagationTips: $propagationTips, fertilizingTips: $fertilizingTips, pruningTips: $pruningTips, spacing: $spacing, plantingDepth: $plantingDepth, frostTolerance: $frostTolerance, containerGrowing: $containerGrowing, commonMistakes: $commonMistakes, funFact: $funFact, stages: $stages, calendarByZone: $calendarByZone, varieties: $varieties)';
+    return 'Plant(id: $id, commonName: $commonName, latinName: $latinName, emoji: $emoji, sunRequirement: $sunRequirement, waterNeeds: $waterNeeds, matureHeight: $matureHeight, category: $category, companions: $companions, daysToMaturity: $daysToMaturity, imageUrl: $imageUrl, pestsDiseases: $pestsDiseases, soilRequirements: $soilRequirements, wateringTips: $wateringTips, harvestingTips: $harvestingTips, propagationTips: $propagationTips, fertilizingTips: $fertilizingTips, pruningTips: $pruningTips, spacing: $spacing, plantingDepth: $plantingDepth, frostTolerance: $frostTolerance, containerGrowing: $containerGrowing, commonMistakes: $commonMistakes, funFact: $funFact, stages: $stages, calendarByZone: $calendarByZone, varieties: $varieties)';
   }
 
   @override
@@ -559,6 +576,8 @@ class _$PlantImpl implements _Plant {
                 other.waterNeeds == waterNeeds) &&
             (identical(other.matureHeight, matureHeight) ||
                 other.matureHeight == matureHeight) &&
+            (identical(other.category, category) ||
+                other.category == category) &&
             const DeepCollectionEquality()
                 .equals(other._companions, _companions) &&
             (identical(other.daysToMaturity, daysToMaturity) ||
@@ -607,6 +626,7 @@ class _$PlantImpl implements _Plant {
         sunRequirement,
         waterNeeds,
         matureHeight,
+        category,
         const DeepCollectionEquality().hash(_companions),
         daysToMaturity,
         imageUrl,
@@ -651,6 +671,7 @@ abstract class _Plant implements Plant {
       required final String sunRequirement,
       required final String waterNeeds,
       required final String matureHeight,
+      final String category,
       final List<String> companions,
       required final int daysToMaturity,
       final String? imageUrl,
@@ -687,6 +708,8 @@ abstract class _Plant implements Plant {
   String get waterNeeds;
   @override
   String get matureHeight;
+  @override
+  String get category;
   @override
   List<String> get companions;
   @override

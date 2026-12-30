@@ -170,6 +170,8 @@ class PlantService {
       sunRequirement: p['sun_requirement'],
       waterNeeds: p['water_needs'],
       matureHeight: p['mature_height'],
+      category: (p['category'] ?? p['plant_category'] ?? p['type'] ?? '')
+          .toString(),
       companions: List<String>.from(p['companions'] ?? []),
       daysToMaturity: p['days_to_maturity'],
       imageUrl: p['image_url'],

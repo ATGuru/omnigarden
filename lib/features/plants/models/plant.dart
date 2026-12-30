@@ -15,6 +15,7 @@ class Plant with _$Plant {
     required String sunRequirement,
     required String waterNeeds,
     required String matureHeight,
+    @Default('') String category,
     @Default([]) List<String> companions,
     required int daysToMaturity,
     String? imageUrl,
