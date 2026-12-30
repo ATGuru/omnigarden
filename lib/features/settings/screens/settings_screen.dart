@@ -11,6 +11,9 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../../shared/utils/garden_scheduler.dart';
+import '../../../shared/utils/notification_service.dart';
+import '../notification_preferences.dart';
 import '../utils/export_service.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -77,11 +80,11 @@ class SettingsScreen extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              'These switches are not saved yet. Reminders follow your garden calendar. Turn notifications off in your phone settings.',
+              'Choose which garden reminders you want. These choices are saved on this phone.',
               style: AppTypography.bodyS(color: AppColors.warmGray),
             ),
           ),
-          const _NotificationSettings(),
+          const NotificationSettingsSection(),
           const SizedBox(height: 24),
 
           // ── Export ────────────────────────────────────────
@@ -319,49 +322,73 @@ class SettingsScreen extends ConsumerWidget {
 }
 
 // ── Notification settings widget ──────────────────────────────
-class _NotificationSettings extends ConsumerStatefulWidget {
-  const _NotificationSettings();
+class NotificationSettingsSection extends ConsumerWidget {
+  const NotificationSettingsSection({super.key});
+
+  Future<void> _syncReminders(WidgetRef ref) async {
+    try {
+      final notifications = ref.read(notificationServiceProvider);
+      final prefs = await NotificationPreferences.load();
+      await prefs.cancelDisabledReminders(notifications);
+
+      final auth = ref.read(authStateNotifierProvider).valueOrNull;
+      final userId = auth?.user?.id;
+      if (userId == null) return;
+
+      await ref.read(gardenSchedulerProvider).scheduleAll(
+            userId,
+            auth?.zone ?? 'Zone 6a',
+          );
+    } catch (_) {
+      // Saving the switch is enough when reminders cannot be rebuilt yet.
+    }
+  }
 
   @override
-  ConsumerState<_NotificationSettings> createState() => _NotificationSettingsState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final prefs = ref.watch(notificationPreferencesProvider);
+    final notifier = ref.read(notificationPreferencesProvider.notifier);
 
-class _NotificationSettingsState extends ConsumerState<_NotificationSettings> {
-  bool _indoorStart = true;
-  bool _transplant  = true;
-  bool _harvest     = true;
-  bool _weekly      = true;
-
-  @override
-  Widget build(BuildContext context) {
     return Column(
       children: [
         _ToggleRow(
           emoji: '🌱',
           label: 'Indoor start reminders',
-          value: _indoorStart,
-          onChanged: (v) => setState(() => _indoorStart = v),
+          value: prefs.indoorStart,
+          onChanged: (v) async {
+            await notifier.setIndoorStart(v);
+            await _syncReminders(ref);
+          },
         ),
         const SizedBox(height: 8),
         _ToggleRow(
           emoji: '🌿',
           label: 'Transplant reminders',
-          value: _transplant,
-          onChanged: (v) => setState(() => _transplant = v),
+          value: prefs.transplant,
+          onChanged: (v) async {
+            await notifier.setTransplant(v);
+            await _syncReminders(ref);
+          },
         ),
         const SizedBox(height: 8),
         _ToggleRow(
           emoji: '🌾',
           label: 'Harvest reminders',
-          value: _harvest,
-          onChanged: (v) => setState(() => _harvest = v),
+          value: prefs.harvest,
+          onChanged: (v) async {
+            await notifier.setHarvest(v);
+            await _syncReminders(ref);
+          },
         ),
         const SizedBox(height: 8),
         _ToggleRow(
           emoji: '📅',
           label: 'Weekly garden check',
-          value: _weekly,
-          onChanged: (v) => setState(() => _weekly = v),
+          value: prefs.weekly,
+          onChanged: (v) async {
+            await notifier.setWeekly(v);
+            await _syncReminders(ref);
+          },
         ),
       ],
     );

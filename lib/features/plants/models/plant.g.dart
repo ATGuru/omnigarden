@@ -14,6 +14,7 @@ _$PlantImpl _$$PlantImplFromJson(Map<String, dynamic> json) => _$PlantImpl(
       sunRequirement: json['sunRequirement'] as String,
       waterNeeds: json['waterNeeds'] as String,
       matureHeight: json['matureHeight'] as String,
+      category: json['category'] as String? ?? '',
       companions: (json['companions'] as List<dynamic>?)
               ?.map((e) => e as String)
               .toList() ??
@@ -57,6 +58,7 @@ Map<String, dynamic> _$$PlantImplToJson(_$PlantImpl instance) =>
       'sunRequirement': instance.sunRequirement,
       'waterNeeds': instance.waterNeeds,
       'matureHeight': instance.matureHeight,
+      'category': instance.category,
       'companions': instance.companions,
       'daysToMaturity': instance.daysToMaturity,
       'imageUrl': instance.imageUrl,

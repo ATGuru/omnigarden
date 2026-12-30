@@ -174,7 +174,7 @@ class GuideScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'The filter sheet can mark category, sun, water, planting method, and zone. Those choices are shown on the search screen, and they are not applied to the result list yet.',
+                    'The filter sheet can narrow results by category, sun, water, planting method, and zone. Selected chips stay on the search screen, and you can tap a chip to remove that filter.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                   const SizedBox(height: 12),
@@ -335,7 +335,7 @@ class GuideScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Planting reminders follow the calendar for plants in your gardens. The notification switches on the Settings screen are not saved yet. Turn notifications off in your phone settings.',
+                    'Planting reminders follow the calendar for plants in your gardens. The notification switches on the Settings screen are saved on this phone and control which of those reminders are scheduled.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                   const SizedBox(height: 12),
