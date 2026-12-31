@@ -141,7 +141,7 @@ class _ZipEntryScreenState extends ConsumerState<ZipEntryScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(28, 24, 28, 32),
+            padding: const EdgeInsets.fromLTRB(28, 24, 28, 48),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
