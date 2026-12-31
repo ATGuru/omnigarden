@@ -378,7 +378,11 @@ class _ActiveFilterChip extends StatelessWidget {
           const SizedBox(width: 4),
           GestureDetector(
             onTap: onRemove,
-            child: const Icon(Icons.close, color: AppColors.terracotta, size: 12),
+            behavior: HitTestBehavior.opaque,
+            child: const Padding(
+              padding: EdgeInsets.all(6),
+              child: Icon(Icons.close, color: AppColors.terracotta, size: 14),
+            ),
           ),
         ],
       ),
