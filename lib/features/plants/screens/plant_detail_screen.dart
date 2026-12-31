@@ -14,6 +14,7 @@ import '../../auth/providers/auth_provider.dart';
 import '../models/plant.dart';
 import '../providers/plant_providers.dart';
 import '../zone_browse.dart';
+import '../../calendar/frost_dates.dart';
 
 class PlantDetailScreen extends ConsumerStatefulWidget {
   const PlantDetailScreen({super.key, required this.plantId});
@@ -31,6 +32,8 @@ class _PlantDetailScreenState extends ConsumerState<PlantDetailScreen> {
   Widget build(BuildContext context) {
     final plantAsync = ref.watch(plantProvider(widget.plantId));
     final userZone = ref.watch(authStateNotifierProvider).value?.zone ?? 'Zone 6a';
+    final frost = ref.watch(frostDatesProvider).value ??
+        defaultFrostDatesForZone(userZone);
     final zone = _viewZone ?? userZone;
 
     return plantAsync.when(
@@ -46,6 +49,7 @@ class _PlantDetailScreenState extends ConsumerState<PlantDetailScreen> {
         plant: plant,
         zone: zone,
         userZone: userZone,
+        frost: frost,
         activeStage: _activeStage,
         onStageChanged: (i) => setState(() => _activeStage = i),
         onZoneChanged: (next) => setState(() => _viewZone = next),
@@ -60,6 +64,7 @@ class _PlantDetailContent extends StatelessWidget {
     required this.plant,
     required this.zone,
     required this.userZone,
+    required this.frost,
     required this.activeStage,
     required this.onStageChanged,
     required this.onZoneChanged,
@@ -67,13 +72,19 @@ class _PlantDetailContent extends StatelessWidget {
   final Plant plant;
   final String zone;
   final String userZone;
+  final FrostDates frost;
   final int activeStage;
   final ValueChanged<int> onStageChanged;
   final ValueChanged<String> onZoneChanged;
 
   @override
   Widget build(BuildContext context) {
-    final calendar = calendarForZone(plant, zone);
+    final calendar = calendarWithFrost(
+      plant: plant,
+      zone: zone,
+      userZone: userZone,
+      frost: frost,
+    );
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(

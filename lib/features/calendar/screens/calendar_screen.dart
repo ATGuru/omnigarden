@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/og_widgets.dart';
@@ -11,6 +13,7 @@ import '../../plants/local_catalog.dart';
 import '../../plants/models/plant.dart';
 import '../../plants/zone_browse.dart';
 import '../../../shared/utils/local_garden_store.dart';
+import '../frost_dates.dart';
 
 final _client = Supabase.instance.client;
 
@@ -65,12 +68,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   Future<void> _refresh() async {
     ref.invalidate(userCalendarPlantsProvider);
     ref.invalidate(authStateNotifierProvider);
+    ref.invalidate(frostDatesProvider);
   }
 
   @override
   Widget build(BuildContext context) {
     final plantsAsync = ref.watch(userCalendarPlantsProvider);
     final authState = ref.watch(authStateNotifierProvider).value;
+    final frost = ref.watch(frostDatesProvider).value ??
+        defaultFrostDatesForZone(authState?.zone ?? 'Zone 6a');
     final userZone = authState?.zone ?? 'Zone 6a';
     final viewZone = _viewZone ?? userZone;
     final locationText = viewZone == userZone
@@ -88,6 +94,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         ),
         actions: [
           IconButton(
+            icon: const Icon(Icons.checklist_rounded),
+            color: AppColors.warmGray,
+            tooltip: 'This week',
+            onPressed: () => context.push(AppRoutes.weeklyTasks),
+          ),
+          IconButton(
             icon: const Icon(Icons.refresh_rounded),
             color: AppColors.warmGray,
             tooltip: 'Refresh',
@@ -101,26 +113,48 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Text(
+                    'Planting Calendar',
+                    style: AppTypography.displayM(
+                      color: isDark ? AppColors.cream : AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  ZoneBadge(zone: locationText),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Last frost ${frost.last} · First frost ${frost.first}',
+                    style: AppTypography.bodyS(),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      Text(
-                        'Planting Calendar',
-                        style: AppTypography.displayM(
-                          color: isDark ? AppColors.cream : AppColors.ink,
+                      OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 48),
                         ),
+                        onPressed: () => context.push(AppRoutes.weeklyTasks),
+                        child: const Text('This week’s tasks'),
                       ),
-                      const SizedBox(height: 4),
-                      ZoneBadge(zone: locationText),
+                      OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
+                        onPressed: () => context.push(AppRoutes.frostDates),
+                        child: const Text('Edit frost dates'),
+                      ),
                     ],
                   ),
                 ],
               ),
             ),
             SizedBox(
-              height: 44,
+              height: 44 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.8),
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -242,6 +276,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                 itemBuilder: (_, i) => _CalendarRow(
                                   plant: plants[i],
                                   zone: viewZone,
+                                  userZone: userZone,
+                                  frost: frost,
                                   currentMonth: currentMonth,
                                   months: _months,
                                   fullMonths: _fullMonths,
@@ -266,6 +302,8 @@ class _CalendarRow extends StatelessWidget {
   const _CalendarRow({
     required this.plant,
     required this.zone,
+    required this.userZone,
+    required this.frost,
     required this.currentMonth,
     required this.months,
     required this.fullMonths,
@@ -273,6 +311,8 @@ class _CalendarRow extends StatelessWidget {
 
   final Plant plant;
   final String zone;
+  final String userZone;
+  final FrostDates frost;
   final int currentMonth;
   final List<String> months;
   final List<String> fullMonths;
@@ -290,7 +330,12 @@ class _CalendarRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final calendar = calendarForZone(plant, zone);
+    final calendar = calendarWithFrost(
+      plant: plant,
+      zone: zone,
+      userZone: userZone,
+      frost: frost,
+    );
     final hasDates = calendarHasDates(calendar);
 
     final indoorMonth     = _monthIndex(calendar?.indoorStart);

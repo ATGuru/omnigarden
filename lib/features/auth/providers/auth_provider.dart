@@ -7,6 +7,8 @@ import 'dart:async';
 import '../models/app_user.dart';
 import '../../../shared/utils/supabase_service.dart';
 import '../../../shared/utils/garden_scheduler.dart';
+import '../../../shared/utils/local_garden_store.dart';
+import '../../calendar/frost_dates.dart';
 
 part 'auth_provider.g.dart';
 
@@ -92,6 +94,8 @@ class AuthStateNotifier extends _$AuthStateNotifier {
 
   if (user != null) {
     unawaited(ref.read(gardenSchedulerProvider).scheduleAll(user.id, zone ?? 'Zone 6a'));
+  } else if (isGuest) {
+    unawaited(ref.read(gardenSchedulerProvider).scheduleAll(guestUserId, zone ?? 'Zone 6a'));
   }
 
   // AUTH BUILD: zip=$zip zone=$zone location=$location user=${user?.id} session=${session?.accessToken != null}
@@ -177,24 +181,48 @@ class AuthStateNotifier extends _$AuthStateNotifier {
     await prefs.setBool(_guestKey, true);
     final current = state.value ?? const AuthState();
     state = AsyncData(current.copyWith(isGuest: true));
+    unawaited(
+      ref.read(gardenSchedulerProvider).scheduleAll(
+            guestUserId,
+            current.zone ?? 'Zone 6a',
+          ),
+    );
   }
 
   // Called after zip entry screen — saves to both Supabase and local cache
   Future<void> saveZip(String zip, String zone, {String? location}) async {
     final prefs = await ref.read(sharedPrefsProvider.future);
+    final previousZone = prefs.getString(_zoneKey);
     await prefs.setString(_zipKey,  zip);
     await prefs.setString(_zoneKey, zone);
     if (location != null) await prefs.setString('user_location', location);
+    if (previousZone != null && previousZone != zone) {
+      await FrostDatesStore.reset(zone);
+    }
+    ref.invalidate(frostDatesProvider);
+    final userId = _client.auth.currentUser?.id;
+    final isGuest = prefs.getBool(_guestKey) ?? false;
+    unawaited(
+      rescheduleGardenReminders(
+        scheduler: ref.read(gardenSchedulerProvider),
+        zone: zone,
+        userId: userId,
+        isGuest: isGuest,
+      ),
+    );
 
     // Persist to Supabase so it survives reinstalls / new devices
-    final userId = _client.auth.currentUser?.id;
     if (userId != null) {
-      await _client.from('profiles').upsert({
-        'id':       userId,
-        'zip':      zip,
-        'zone':     zone,
-        'location': location,
-      });
+      try {
+        await _client.from('profiles').upsert({
+          'id':       userId,
+          'zip':      zip,
+          'zone':     zone,
+          'location': location,
+        });
+      } catch (_) {
+        // ZIP and zone are already stored on the phone.
+      }
     }
 
     final current = state.value ?? const AuthState();

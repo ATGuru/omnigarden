@@ -7,12 +7,32 @@ import '../models/garden.dart';
 import '../../../shared/utils/garden_scheduler.dart';
 import '../../../shared/utils/local_garden_store.dart';
 import '../../../shared/utils/supabase_service.dart';
+import '../../calendar/garden_task_loader.dart';
+import '../../calendar/garden_task_store.dart';
 
 part 'garden_provider.g.dart';
 
 final _client = Supabase.instance.client;
 
 bool _useLocalGardenStore() => _client.auth.currentUser == null;
+
+Future<void> _afterGardenChange(Ref ref) async {
+  final store = ref.read(localGardenStoreProvider);
+  await ref.read(gardenTaskStoreProvider).pruneToLiveGardens(store);
+  ref.invalidate(gardenTaskPlantsProvider);
+  ref.invalidate(completedGardenTaskIdsProvider);
+
+  final prefs = await SharedPreferences.getInstance();
+  final zone = prefs.getString('user_zone') ?? 'Zone 6a';
+  final user = Supabase.instance.client.auth.currentUser;
+  final isGuest = prefs.getBool('is_guest') ?? user == null;
+  await rescheduleGardenReminders(
+    scheduler: ref.read(gardenSchedulerProvider),
+    zone: zone,
+    userId: user?.id,
+    isGuest: isGuest,
+  );
+}
 
 List<Map<String, dynamic>> _localPlantRecords(List<Map<String, dynamic>> rows) {
   return rows
@@ -106,12 +126,7 @@ class GardenNotifier extends _$GardenNotifier {
       }
     }
 
-    final user = Supabase.instance.client.auth.currentUser;
-    if (user != null) {
-      final prefs = await SharedPreferences.getInstance();
-      final zone = prefs.getString('user_zone') ?? 'Zone 6a';
-      ref.read(gardenSchedulerProvider).scheduleAll(user.id, zone);
-    }
+    await _afterGardenChange(ref);
 
     ref.invalidateSelf();
     ref.invalidate(gardensProvider);
@@ -151,10 +166,12 @@ class GardenNotifier extends _$GardenNotifier {
         await store.deleteGarden(id);
       }
     }
+    await _afterGardenChange(ref);
     ref.invalidateSelf();
     ref.invalidate(gardensProvider);
     ref.invalidate(journalEntriesProvider(id));
     ref.invalidate(gardenPlantIdsProvider(id));
+    ref.invalidate(gardenPlantRecordsProvider(id));
   }
 }
 
@@ -340,12 +357,7 @@ class GardenPlantNotifier extends _$GardenPlantNotifier {
       }
     }
 
-    final user = Supabase.instance.client.auth.currentUser;
-    if (user != null) {
-      final prefs = await SharedPreferences.getInstance();
-      final zone = prefs.getString('user_zone') ?? 'Zone 6a';
-      ref.read(gardenSchedulerProvider).scheduleAll(user.id, zone);
-    }
+    await _afterGardenChange(ref);
 
     ref.invalidateSelf();
     ref.invalidate(gardenPlantIdsProvider(gardenId));
@@ -367,6 +379,7 @@ class GardenPlantNotifier extends _$GardenPlantNotifier {
         await store.removePlant(gardenId: gardenId, plantId: plantId);
       }
     }
+    await _afterGardenChange(ref);
     ref.invalidateSelf();
     ref.invalidate(gardenPlantIdsProvider(gardenId));
     ref.invalidate(gardenPlantRecordsProvider(gardenId));

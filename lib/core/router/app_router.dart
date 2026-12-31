@@ -29,6 +29,8 @@ import '../../features/plants/screens/plant_detail_screen.dart';
 import '../../features/plants/screens/custom_variety_screen.dart';
 import '../../features/gardens/screens/gardens_screen.dart';
 import '../../features/calendar/screens/calendar_screen.dart';
+import '../../features/calendar/screens/weekly_tasks_screen.dart';
+import '../../features/calendar/screens/frost_dates_screen.dart';
 import '../shell/main_shell.dart';
 
 part 'app_router.g.dart';
@@ -57,6 +59,8 @@ abstract final class AppRoutes {
   static const guide       = '/guide';
   static const exportPlans = '/export-plans';
   static const exportCalendar = '/export-calendar';
+  static const weeklyTasks = '/weekly-tasks';
+  static const frostDates = '/frost-dates';
   static const resetPassword = '/reset-password';
   static String plantDetailPath(String id) => '/plant/$id';
 }
@@ -222,6 +226,14 @@ GoRouter appRouter(AppRouterRef ref) {
       GoRoute(
         path: AppRoutes.exportCalendar,
         builder: (_, __) => const ExportCalendarScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.weeklyTasks,
+        builder: (_, __) => const WeeklyTasksScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.frostDates,
+        builder: (_, __) => const FrostDatesScreen(),
       ),
     ],
     errorBuilder: (_, state) => _RouterErrorScreen(error: state.error),
