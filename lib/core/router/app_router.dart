@@ -26,6 +26,7 @@ import '../../features/auth/screens/zip_entry_screen.dart';
 import '../../features/dashboard/screens/dashboard_screen.dart';
 import '../../features/plants/screens/plant_search_screen.dart';
 import '../../features/plants/screens/plant_detail_screen.dart';
+import '../../features/plants/screens/custom_variety_screen.dart';
 import '../../features/gardens/screens/gardens_screen.dart';
 import '../../features/calendar/screens/calendar_screen.dart';
 import '../shell/main_shell.dart';
@@ -50,6 +51,7 @@ abstract final class AppRoutes {
 
   // Push routes (full screen)
   static const plantDetail = '/plant/:id';
+  static const customVariety = '/custom-variety';
   static const gardenPlantSearch = '/garden-plant-search';
   static const sources     = '/sources';
   static const guide       = '/guide';
@@ -171,6 +173,12 @@ GoRouter appRouter(AppRouterRef ref) {
         ),
       ),
       GoRoute(
+        path: AppRoutes.customVariety,
+        builder: (_, state) => CustomVarietyScreen(
+          basePlantId: state.uri.queryParameters['base'],
+        ),
+      ),
+      GoRoute(
         path: '/garden/:id',
         builder: (_, state) => GardenDetailScreen(
           gardenId: state.pathParameters['id']!,
@@ -195,6 +203,7 @@ GoRouter appRouter(AppRouterRef ref) {
             gardenPlantId: state.pathParameters['id']!,
             plantId: extra['plantId'] as String,
             gardenName: extra['gardenName'] as String,
+            gardenId: extra['gardenId'] as String? ?? extra['gardenName'] as String,
           );
         },
       ),

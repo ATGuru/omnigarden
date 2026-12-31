@@ -6,8 +6,39 @@ part of 'plant_providers.dart';
 // RiverpodGenerator
 // **************************************************************************
 
+String _$catalogPlantsHash() => r'36fa0b4347824d7fe2a63810ba2f5d136b7e81b6';
+
+/// See also [catalogPlants].
+@ProviderFor(catalogPlants)
+final catalogPlantsProvider = AutoDisposeFutureProvider<List<Plant>>.internal(
+  catalogPlants,
+  name: r'catalogPlantsProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$catalogPlantsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef CatalogPlantsRef = AutoDisposeFutureProviderRef<List<Plant>>;
+String _$customVarietiesHash() => r'693dbcb939c0306be481968db11cc539d04df64c';
+
+/// See also [customVarieties].
+@ProviderFor(customVarieties)
+final customVarietiesProvider =
+    AutoDisposeFutureProvider<List<CustomVariety>>.internal(
+  customVarieties,
+  name: r'customVarietiesProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$customVarietiesHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef CustomVarietiesRef = AutoDisposeFutureProviderRef<List<CustomVariety>>;
 String _$plantSearchResultsHash() =>
-    r'd7e2775cfd1293697dbfedee4842656cbd50f97a';
+    r'f38be45c0100519fff26fee585d15251b940b7e8';
 
 /// See also [plantSearchResults].
 @ProviderFor(plantSearchResults)

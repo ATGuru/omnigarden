@@ -5,31 +5,44 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/garden.dart';
 import '../../../shared/utils/garden_scheduler.dart';
+import '../../../shared/utils/local_garden_store.dart';
+import '../../../shared/utils/supabase_service.dart';
 
 part 'garden_provider.g.dart';
 
 final _client = Supabase.instance.client;
 
+bool _useLocalGardenStore() => _client.auth.currentUser == null;
+
 // ── Gardens ───────────────────────────────────────────────
 
 @riverpod
 Future<List<Garden>> gardens(GardensRef ref) async {
-  final userId = _client.auth.currentUser?.id;
-  if (userId == null) return [];
+    final store = ref.read(localGardenStoreProvider);
+  if (_useLocalGardenStore()) {
+    return await store.gardens();
+  }
 
-  final res = await _client
-      .from('gardens')
-      .select('id, user_id, name, emoji, zip, zone, location, cover_photo_url, created_at')
-      .eq('user_id', userId)
-      .order('created_at');
+  try {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return await store.gardens();
 
-  return (res as List).map((g) => Garden(
-    id: g['id'],
-    userId: g['user_id'],
-    name: g['name'],
-    emoji: g['emoji'] ?? '🌿',
-    createdAt: DateTime.tryParse(g['created_at'] ?? ''),
-  )).toList();
+    final res = await _client
+        .from('gardens')
+        .select('id, user_id, name, emoji, zip, zone, location, cover_photo_url, created_at')
+        .eq('user_id', userId)
+        .order('created_at');
+
+    return (res as List).map((g) => Garden(
+      id: g['id'],
+      userId: g['user_id'],
+      name: g['name'],
+      emoji: g['emoji'] ?? '🌿',
+      createdAt: DateTime.tryParse(g['created_at'] ?? ''),
+    )).toList();
+  } catch (_) {
+    return store.gardens();
+  }
 }
 
 @riverpod
@@ -45,25 +58,41 @@ class GardenNotifier extends _$GardenNotifier {
     String? location,
     String? coverPhotoUrl,
   }) async {
-    // Check if user is authenticated
+    final store = ref.read(localGardenStoreProvider);
     final currentUser = _client.auth.currentUser;
+
     if (currentUser == null) {
-      throw Exception('User not authenticated. Please sign in to create a garden.');
+      await store.createGarden(
+        name: name,
+        emoji: emoji,
+        zip: zip,
+        zone: zone,
+        location: location,
+        coverPhotoUrl: coverPhotoUrl,
+      );
+    } else {
+      try {
+        await _client.from('gardens').insert({
+          'user_id': currentUser.id,
+          'name': name,
+          'emoji': emoji,
+          'zip': zip,
+          'zone': zone,
+          'location': location,
+          'cover_photo_url': coverPhotoUrl,
+        });
+      } catch (_) {
+        await store.createGarden(
+          name: name,
+          emoji: emoji,
+          zip: zip,
+          zone: zone,
+          location: location,
+          coverPhotoUrl: coverPhotoUrl,
+        );
+      }
     }
-    
-    final userId = currentUser.id;
 
-    await _client.from('gardens').insert({
-      'user_id': userId, // Ensure this matches currentUser.id exactly
-      'name': name,
-      'emoji': emoji,
-      'zip': zip,
-      'zone': zone,
-      'location': location,
-      'cover_photo_url': coverPhotoUrl,
-    });
-
-    // Schedule planting reminders for all gardens
     final user = Supabase.instance.client.auth.currentUser;
     if (user != null) {
       final prefs = await SharedPreferences.getInstance();
@@ -72,7 +101,6 @@ class GardenNotifier extends _$GardenNotifier {
     }
 
     ref.invalidateSelf();
-    // Invalidate related providers
     ref.invalidate(gardensProvider);
   }
 
@@ -80,33 +108,38 @@ class GardenNotifier extends _$GardenNotifier {
     required String gardenId,
     required String name,
   }) async {
-    // Check if user is authenticated
+    final store = ref.read(localGardenStoreProvider);
     final currentUser = _client.auth.currentUser;
     if (currentUser == null) {
-      throw Exception('User not authenticated. Please sign in to update garden.');
+      await store.updateGarden(gardenId: gardenId, name: name);
+    } else {
+      try {
+        await _client.from('gardens').update({
+          'name': name,
+        }).eq('id', gardenId);
+      } catch (_) {
+        await store.updateGarden(gardenId: gardenId, name: name);
+      }
     }
-    
-    await _client.from('gardens').update({
-      'name': name,
-    }).eq('id', gardenId);
 
     ref.invalidateSelf();
-    // Invalidate related providers
     ref.invalidate(gardensProvider);
   }
 
   Future<void> deleteGarden(String id) async {
-    // Check if user is authenticated
+    final store = ref.read(localGardenStoreProvider);
     final currentUser = _client.auth.currentUser;
     if (currentUser == null) {
-      throw Exception('User not authenticated. Please sign in to delete garden.');
+      await store.deleteGarden(id);
+    } else {
+      try {
+        await _client.from('gardens').delete().eq('id', id).eq('user_id', currentUser.id);
+      } catch (_) {
+        await store.deleteGarden(id);
+      }
     }
-    
-    await _client.from('gardens').delete().eq('id', id).eq('user_id', currentUser.id);
     ref.invalidateSelf();
-    // Invalidate related providers
     ref.invalidate(gardensProvider);
-    // Also invalidate journal entries and garden plants for this garden
     ref.invalidate(journalEntriesProvider(id));
     ref.invalidate(gardenPlantIdsProvider(id));
   }
@@ -119,23 +152,32 @@ Future<List<JournalEntry>> journalEntries(
   JournalEntriesRef ref,
   String gardenId,
 ) async {
-  final res = await _client
-      .from('journal_entries')
-      .select()
-      .eq('garden_id', gardenId)
-      .order('entry_date', ascending: false);
+  final store = ref.read(localGardenStoreProvider);
+  if (_useLocalGardenStore()) {
+    return store.journalEntries(gardenId);
+  }
 
-  return (res as List).map((e) => JournalEntry(
-    id: e['id'],
-    gardenId: e['garden_id'],
-    plantId: e['plant_id'],
-    entryDate: DateTime.parse(e['entry_date']),
-    note: e['note'],
-    wateringMl: e['watering_ml'],
-    photoUrl: e['photo_url'],
-    tags: List<String>.from(e['tags'] ?? []),
-    createdAt: DateTime.tryParse(e['created_at'] ?? ''),
-  )).toList();
+  try {
+    final res = await _client
+        .from('journal_entries')
+        .select()
+        .eq('garden_id', gardenId)
+        .order('entry_date', ascending: false);
+
+    return (res as List).map((e) => JournalEntry(
+      id: e['id'],
+      gardenId: e['garden_id'],
+      plantId: e['plant_id'],
+      entryDate: DateTime.parse(e['entry_date']),
+      note: e['note'],
+      wateringMl: e['watering_ml'],
+      photoUrl: e['photo_url'],
+      tags: List<String>.from(e['tags'] ?? []),
+      createdAt: DateTime.tryParse(e['created_at'] ?? ''),
+    )).toList();
+  } catch (_) {
+    return store.journalEntries(gardenId);
+  }
 }
 
 @riverpod
@@ -153,25 +195,57 @@ class JournalNotifier extends _$JournalNotifier {
     String? photoUrl,
     List<String> tags = const [],
   }) async {
-    await _client.from('journal_entries').insert({
-      'garden_id': gardenId,
-      'plant_id': plantId,
-      'entry_date': entryDate.toIso8601String().split('T').first,
-      'note': note,
-      'watering_ml': wateringMl,
-      'photo_url': photoUrl,
-      'tags': tags,
-    });
+    final store = ref.read(localGardenStoreProvider);
+    if (_useLocalGardenStore()) {
+      await store.addJournalEntry(
+        gardenId: gardenId,
+        plantId: plantId,
+        entryDate: entryDate,
+        note: note,
+        wateringMl: wateringMl,
+        photoUrl: photoUrl,
+        tags: tags,
+      );
+    } else {
+      try {
+        await _client.from('journal_entries').insert({
+          'garden_id': gardenId,
+          'plant_id': plantId,
+          'entry_date': entryDate.toIso8601String().split('T').first,
+          'note': note,
+          'watering_ml': wateringMl,
+          'photo_url': photoUrl,
+          'tags': tags,
+        });
+      } catch (_) {
+        await store.addJournalEntry(
+          gardenId: gardenId,
+          plantId: plantId,
+          entryDate: entryDate,
+          note: note,
+          wateringMl: wateringMl,
+          photoUrl: photoUrl,
+          tags: tags,
+        );
+      }
+    }
 
     ref.invalidateSelf();
-    // Invalidate related providers
     ref.invalidate(journalEntriesProvider(gardenId));
   }
 
   Future<void> deleteEntry(String id, String gardenId) async {
-    await _client.from('journal_entries').delete().eq('id', id);
+    final store = ref.read(localGardenStoreProvider);
+    if (_useLocalGardenStore()) {
+      await store.deleteJournalEntry(id);
+    } else {
+      try {
+        await _client.from('journal_entries').delete().eq('id', id);
+      } catch (_) {
+        await store.deleteJournalEntry(id);
+      }
+    }
     ref.invalidateSelf();
-    // Invalidate related providers
     ref.invalidate(journalEntriesProvider(gardenId));
   }
 }
@@ -183,12 +257,52 @@ Future<List<String>> gardenPlantIds(
   GardenPlantIdsRef ref,
   String gardenId,
 ) async {
-  final res = await _client
-      .from('garden_plants')
-      .select('plant_id')
-      .eq('garden_id', gardenId);
+  final store = ref.read(localGardenStoreProvider);
+  if (_useLocalGardenStore()) {
+    return store.gardenPlantIds(gardenId);
+  }
 
-  return (res as List).map((r) => r['plant_id'] as String).toList();
+  try {
+    final res = await _client
+        .from('garden_plants')
+        .select('plant_id')
+        .eq('garden_id', gardenId);
+
+    return (res as List).map((r) => r['plant_id'] as String).toList();
+  } catch (_) {
+    return store.gardenPlantIds(gardenId);
+  }
+}
+
+@riverpod
+Future<List<Map<String, dynamic>>> gardenPlantRecords(
+  GardenPlantRecordsRef ref,
+  String gardenId,
+) async {
+  final store = ref.read(localGardenStoreProvider);
+  if (_useLocalGardenStore()) {
+    return store.gardenPlants(gardenId);
+  }
+
+  try {
+    final res = await _client
+        .from('garden_plants')
+        .select('id, plant_id, status, planted_date, custom_name, plants(id, common_name, emoji, latin_name)')
+        .eq('garden_id', gardenId);
+    return List<Map<String, dynamic>>.from(res);
+  } catch (_) {
+    final local = await store.gardenPlants(gardenId);
+    return local
+        .map((row) => {
+              'id': row['id'],
+              'plant_id': row['plantId'],
+              'status': row['status'],
+              'planted_date': row['plantedDate'],
+              'custom_name': row['customName'],
+              'plants': row['plants'],
+            })
+        .toList();
+  }
 }
 
 @riverpod
@@ -198,32 +312,60 @@ class GardenPlantNotifier extends _$GardenPlantNotifier {
       ref.watch(gardenPlantIdsProvider(gardenId).future);
 
   Future<void> addPlant(String plantId) async {
-    await _client.from('garden_plants').upsert({
-      'garden_id': gardenId,
-      'plant_id': plantId,
-    });
-    
-    // Schedule planting reminders for all gardens
+    final store = ref.read(localGardenStoreProvider);
+    Future<void> addLocal() async {
+      final plant = await ref.read(plantServiceProvider).getPlant(plantId);
+      await store.addPlant(
+        gardenId: gardenId,
+        plantId: plantId,
+        commonName: plant.commonName,
+        latinName: plant.latinName,
+        emoji: plant.emoji,
+      );
+    }
+
+    if (_useLocalGardenStore()) {
+      await addLocal();
+    } else {
+      try {
+        await _client.from('garden_plants').upsert({
+          'garden_id': gardenId,
+          'plant_id': plantId,
+        });
+      } catch (_) {
+        await addLocal();
+      }
+    }
+
     final user = Supabase.instance.client.auth.currentUser;
     if (user != null) {
       final prefs = await SharedPreferences.getInstance();
       final zone = prefs.getString('user_zone') ?? 'Zone 6a';
       ref.read(gardenSchedulerProvider).scheduleAll(user.id, zone);
     }
-    
+
     ref.invalidateSelf();
-    // Invalidate related providers
     ref.invalidate(gardenPlantIdsProvider(gardenId));
+    ref.invalidate(gardenPlantRecordsProvider(gardenId));
   }
 
   Future<void> removePlant(String plantId) async {
-    await _client
-        .from('garden_plants')
-        .delete()
-        .eq('garden_id', gardenId)
-        .eq('plant_id', plantId);
+    final store = ref.read(localGardenStoreProvider);
+    if (_useLocalGardenStore()) {
+      await store.removePlant(gardenId: gardenId, plantId: plantId);
+    } else {
+      try {
+        await _client
+            .from('garden_plants')
+            .delete()
+            .eq('garden_id', gardenId)
+            .eq('plant_id', plantId);
+      } catch (_) {
+        await store.removePlant(gardenId: gardenId, plantId: plantId);
+      }
+    }
     ref.invalidateSelf();
-    // Invalidate related providers
     ref.invalidate(gardenPlantIdsProvider(gardenId));
+    ref.invalidate(gardenPlantRecordsProvider(gardenId));
   }
 }

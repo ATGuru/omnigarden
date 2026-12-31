@@ -10,19 +10,28 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/og_widgets.dart';
 import '../../../shared/utils/storage_service.dart';
+import '../../../shared/utils/local_garden_store.dart';
 import '../../plants/models/plant.dart';
 import '../../plants/providers/plant_providers.dart';
+import '../journal_media.dart';
+import '../providers/garden_provider.dart';
 
 final _client = Supabase.instance.client;
 
 // Fetch garden_plant record (personal instance)
 final gardenPlantInstanceProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, gardenPlantId) async {
-  final res = await _client
-      .from('garden_plants')
-      .select()
-      .eq('id', gardenPlantId)
-      .single();
-  return res;
+  try {
+    final res = await _client
+        .from('garden_plants')
+        .select()
+        .eq('id', gardenPlantId)
+        .single();
+    return res;
+  } catch (_) {
+    final local = await ref.read(localGardenStoreProvider).gardenPlantInstance(gardenPlantId);
+    if (local != null) return local;
+    rethrow;
+  }
 });
 
 class GardenPlantScreen extends ConsumerStatefulWidget {
@@ -31,10 +40,12 @@ class GardenPlantScreen extends ConsumerStatefulWidget {
     required this.gardenPlantId,
     required this.plantId,
     required this.gardenName,
+    required this.gardenId,
   });
   final String gardenPlantId;
   final String plantId;
   final String gardenName;
+  final String gardenId;
 
   @override
   ConsumerState<GardenPlantScreen> createState() => _GardenPlantScreenState();
@@ -81,13 +92,24 @@ class _GardenPlantScreenState extends ConsumerState<GardenPlantScreen> {
   Future<void> _save() async {
     setState(() => _saving = true);
     try {
-      await _client.from('garden_plants').update({
-        'notes':       _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
-        'custom_name': _nameCtrl.text.trim().isEmpty ? null : _nameCtrl.text.trim(),
-        'status':      _status,
-        'planted_date': _plantedDate?.toIso8601String().split('T').first,
-        'photo_urls':  _photoUrls,
-      }).eq('id', widget.gardenPlantId);
+      try {
+        await _client.from('garden_plants').update({
+          'notes':       _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
+          'custom_name': _nameCtrl.text.trim().isEmpty ? null : _nameCtrl.text.trim(),
+          'status':      _status,
+          'planted_date': _plantedDate?.toIso8601String().split('T').first,
+          'photo_urls':  _photoUrls,
+        }).eq('id', widget.gardenPlantId);
+      } catch (_) {
+        await ref.read(localGardenStoreProvider).updateGardenPlant(
+          gardenPlantId: widget.gardenPlantId,
+          notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
+          customName: _nameCtrl.text.trim().isEmpty ? null : _nameCtrl.text.trim(),
+          status: _status,
+          plantedDate: _plantedDate?.toIso8601String().split('T').first,
+          photoUrls: _photoUrls,
+        );
+      }
 
       ref.invalidate(gardenPlantInstanceProvider(widget.gardenPlantId));
 
@@ -134,20 +156,33 @@ class _GardenPlantScreenState extends ConsumerState<GardenPlantScreen> {
 
     if (source == null) return;
 
-    final picked = await _picker.pickImage(
-      source: source,
-      maxWidth: 1920,
-      maxHeight: 1920,
-      imageQuality: 85,
-    );
-    if (picked == null) return;
+    final picked = source == ImageSource.gallery
+        ? await _picker.pickMultiImage(
+            maxWidth: 1920,
+            maxHeight: 1920,
+            imageQuality: 85,
+          )
+        : [
+            if (await _picker.pickImage(
+                  source: source,
+                  maxWidth: 1920,
+                  maxHeight: 1920,
+                  imageQuality: 85,
+                )
+                case final photo?)
+              photo,
+          ];
+    if (picked.isEmpty) return;
 
     try {
-      final url = await ref.read(storageServiceProvider).uploadJournalPhoto(
-        file: File(picked.path),
-        gardenId: widget.gardenPlantId,
-      );
-      setState(() => _photoUrls.add(url));
+      for (final photo in picked) {
+        final url = await ref.read(storageServiceProvider).uploadJournalPhoto(
+          file: File(photo.path),
+          gardenId: widget.gardenPlantId,
+        );
+        _photoUrls.add(url);
+      }
+      setState(() {});
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -355,7 +390,8 @@ class _GardenPlantScreenState extends ConsumerState<GardenPlantScreen> {
         const SizedBox(height: 10),
         TextField(
           controller: _notesCtrl,
-          maxLines: 5,
+          minLines: 5,
+          maxLines: 10,
           style: TextStyle(
             color: isDark ? AppColors.cream : AppColors.ink,
             fontSize: 13,
@@ -410,12 +446,7 @@ class _GardenPlantScreenState extends ConsumerState<GardenPlantScreen> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-                  child: Image.network(
-                    url,
-                    width: 80,
-                    height: 80,
-                    fit: BoxFit.cover,
-                  ),
+                  child: journalMediaImage(url, width: 80, height: 80),
                 ),
                 Positioned(
                   top: 4,
@@ -438,6 +469,11 @@ class _GardenPlantScreenState extends ConsumerState<GardenPlantScreen> {
             )),
           ],
         ),
+        const SizedBox(height: 24),
+        _PlantJournalTimeline(
+          gardenId: widget.gardenId,
+          plantId: widget.plantId,
+        ),
         const SizedBox(height: 40),
 
         OGButton(
@@ -447,6 +483,78 @@ class _GardenPlantScreenState extends ConsumerState<GardenPlantScreen> {
         ),
         const SizedBox(height: 80),
       ],
+    );
+  }
+}
+
+class _PlantJournalTimeline extends ConsumerWidget {
+  const _PlantJournalTimeline({
+    required this.gardenId,
+    required this.plantId,
+  });
+
+  final String gardenId;
+  final String plantId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final entriesAsync = ref.watch(journalEntriesProvider(gardenId));
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return entriesAsync.maybeWhen(
+      data: (entries) {
+        final timeline = journalTimelineForPlant(entries, plantId);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SectionLabel(label: 'Journal timeline'),
+            const SizedBox(height: 10),
+            if (timeline.isEmpty)
+              Text(
+                'Journal notes linked to this plant will show here in date order.',
+                style: AppTypography.bodyS(),
+              )
+            else
+              ...timeline.map((entry) {
+                final photos = journalPhotoUrls(entry.photoUrl);
+                return Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: isDark ? AppColors.surfaceDark : Colors.white,
+                    borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                    border: Border.all(
+                      color: isDark ? AppColors.borderDark : AppColors.borderLight,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${entry.entryDate.month}/${entry.entryDate.day}/${entry.entryDate.year}',
+                        style: AppTypography.monoS(color: AppColors.warmGray),
+                      ),
+                      if (entry.note != null && entry.note!.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          entry.note!,
+                          style: AppTypography.bodyM(
+                            color: isDark ? AppColors.cream : AppColors.ink,
+                          ).copyWith(height: 1.5),
+                        ),
+                      ],
+                      if (photos.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        journalMediaImage(photos.first, height: 120),
+                      ],
+                    ],
+                  ),
+                );
+              }),
+          ],
+        );
+      },
+      orElse: () => const SizedBox.shrink(),
     );
   }
 }

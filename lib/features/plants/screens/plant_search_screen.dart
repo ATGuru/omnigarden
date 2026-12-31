@@ -11,6 +11,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/og_widgets.dart';
 import '../providers/plant_providers.dart';
 import '../search_filters.dart';
+import '../zone_browse.dart';
 
 export '../search_filters.dart';
 
@@ -27,6 +28,8 @@ class _PlantSearchScreenState extends ConsumerState<PlantSearchScreen> {
   final _ctrl = TextEditingController();
   SearchFilters _filters = const SearchFilters();
   String _zone = 'Zone 6a';
+  String _browseZone = 'Zone 6a';
+  bool _browseCatalog = false;
 
   @override
   void initState() {
@@ -38,7 +41,10 @@ class _PlantSearchScreenState extends ConsumerState<PlantSearchScreen> {
     final prefs = await SharedPreferences.getInstance();
     final zone = prefs.getString('user_zone');
     if (zone != null && zone.isNotEmpty && mounted) {
-      setState(() => _zone = zone);
+      setState(() {
+        _zone = zone;
+        _browseZone = zone;
+      });
     }
   }
 
@@ -60,7 +66,10 @@ class _PlantSearchScreenState extends ConsumerState<PlantSearchScreen> {
       builder: (_) => _FilterSheet(
         filters: _filters,
         onApply: (filters) {
-          setState(() => _filters = filters);
+          setState(() {
+            _filters = filters;
+            if (filters.hasActiveFilters) _browseCatalog = true;
+          });
         },
         onClear: () {
           setState(() => _filters = const SearchFilters());
@@ -97,13 +106,21 @@ class _PlantSearchScreenState extends ConsumerState<PlantSearchScreen> {
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
               child: Row(
                 children: [
-                  Text(
-                    'Search Plants',
-                    style: AppTypography.displayM(
-                      color: isDark ? AppColors.cream : AppColors.ink,
+                  Expanded(
+                    child: Text(
+                      'Search Plants',
+                      style: AppTypography.displayM(
+                        color: isDark ? AppColors.cream : AppColors.ink,
+                      ),
                     ),
                   ),
-                  const Spacer(),
+                  TextButton(
+                    onPressed: () => context.push('/custom-variety'),
+                    child: Text(
+                      '+ Variety',
+                      style: AppTypography.bodyS(color: AppColors.terracotta),
+                    ),
+                  ),
                   GestureDetector(
                     onTap: _showFilterSheet,
                     child: Container(
@@ -163,6 +180,27 @@ class _PlantSearchScreenState extends ConsumerState<PlantSearchScreen> {
                       ),
                     ),
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 36,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                children: [
+                  for (final zone in browseZonesFor(_zone))
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: GestureDetector(
+                        onTap: () => setState(() => _browseZone = zone),
+                        child: _FilterPill(
+                          label: zone == _zone ? '$zone · mine' : zone,
+                          selected: _browseZone == zone,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -270,6 +308,16 @@ class _PlantSearchScreenState extends ConsumerState<PlantSearchScreen> {
                         label: 'Zone compatible',
                         onRemove: () => setState(() => _filters = _filters.copyWith(zoneCompatibleOnly: false)),
                       ),
+                    if (_filters.harvestPace != null)
+                      _ActiveFilterChip(
+                        label: _filters.harvestPace!,
+                        onRemove: () => setState(() => _filters = _filters.copyWith(clearPace: true)),
+                      ),
+                    if (_filters.harvestSeason != null)
+                      _ActiveFilterChip(
+                        label: _filters.harvestSeason!,
+                        onRemove: () => setState(() => _filters = _filters.copyWith(clearSeason: true)),
+                      ),
                   ],
                 ),
               ),
@@ -281,9 +329,10 @@ class _PlantSearchScreenState extends ConsumerState<PlantSearchScreen> {
 
             // Body
             Expanded(
-              child: query.isEmpty
+              child: query.isEmpty && !_browseCatalog && !_filters.hasActiveFilters
                   ? _RecentSearches(
                       recents: recents,
+                      onBrowse: () => setState(() => _browseCatalog = true),
                       onTap: (q) {
                         _ctrl.text = q;
                         _submit(q);
@@ -294,7 +343,7 @@ class _PlantSearchScreenState extends ConsumerState<PlantSearchScreen> {
                   : _SearchResults(
                       query: query,
                       filters: _filters,
-                      zone: _zone,
+                      zone: _browseZone,
                       onRefresh: _refresh,
                     ),
             ),
@@ -363,6 +412,8 @@ class _FilterSheetState extends State<_FilterSheet> {
   static const _sunOptions    = ['Full Sun', 'Part Shade', 'Full Shade'];
   static const _waterOptions  = ['Low', 'Medium', 'High'];
   static const _methodOptions = ['Direct Sow', 'Start Indoors', 'Transplant'];
+  static const _paceOptions = ['Quick', 'Season', 'Long'];
+  static const _seasonOptions = ['Spring', 'Summer', 'Fall'];
 
   @override
   void initState() {
@@ -491,6 +542,40 @@ class _FilterSheetState extends State<_FilterSheet> {
                   ),
                   const SizedBox(height: 20),
 
+                  Text('DAYS TO HARVEST', style: AppTypography.monoS(color: AppColors.warmGray)),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8, runSpacing: 8,
+                    children: _paceOptions.map((pace) {
+                      final selected = _local.harvestPace == pace;
+                      return GestureDetector(
+                        onTap: () => setState(() => _local = _local.copyWith(
+                          harvestPace: selected ? null : pace,
+                          clearPace: selected,
+                        )),
+                        child: _FilterPill(label: pace, selected: selected),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 20),
+
+                  Text('HARVEST SEASON', style: AppTypography.monoS(color: AppColors.warmGray)),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8, runSpacing: 8,
+                    children: _seasonOptions.map((season) {
+                      final selected = _local.harvestSeason == season;
+                      return GestureDetector(
+                        onTap: () => setState(() => _local = _local.copyWith(
+                          harvestSeason: selected ? null : season,
+                          clearSeason: selected,
+                        )),
+                        child: _FilterPill(label: season, selected: selected),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 20),
+
                   // Zone compatible
                   Text('ZONE COMPATIBILITY', style: AppTypography.monoS(color: AppColors.warmGray)),
                   const SizedBox(height: 10),
@@ -559,10 +644,12 @@ class _RecentSearches extends StatelessWidget {
     required this.recents,
     required this.onTap,
     required this.onClear,
+    required this.onBrowse,
   });
   final List<String> recents;
   final void Function(String) onTap;
   final void Function(String) onClear;
+  final VoidCallback onBrowse;
 
   @override
   Widget build(BuildContext context) {
@@ -577,6 +664,12 @@ class _RecentSearches extends StatelessWidget {
                 style: AppTypography.displayM(color: AppColors.warmGray)),
             const SizedBox(height: 8),
             Text('Vegetables, herbs, fruits, flowers.', style: AppTypography.bodyS()),
+            const SizedBox(height: 16),
+            TextButton(
+              onPressed: onBrowse,
+              child: Text('Browse the catalog',
+                  style: AppTypography.labelM(color: AppColors.terracotta)),
+            ),
           ],
         ),
       );
@@ -589,13 +682,23 @@ class _RecentSearches extends StatelessWidget {
         if (i == 0) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: SectionLabel(
-              label: 'Recent',
-              trailing: TextButton(
-                onPressed: () {},
-                child: Text('Clear',
-                    style: AppTypography.monoS(color: AppColors.terracotta)),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextButton(
+                  onPressed: onBrowse,
+                  child: Text('Browse the catalog',
+                      style: AppTypography.labelM(color: AppColors.terracotta)),
+                ),
+                SectionLabel(
+                  label: 'Recent',
+                  trailing: TextButton(
+                    onPressed: () {},
+                    child: Text('Clear',
+                        style: AppTypography.monoS(color: AppColors.terracotta)),
+                  ),
+                ),
+              ],
             ),
           );
         }
@@ -649,7 +752,8 @@ class _SearchResults extends ConsumerWidget {
               children: [
                 const Text('🥀', style: TextStyle(fontSize: 48)),
                 const SizedBox(height: 16),
-                Text('No results for "$query"',
+                Text(
+                    query.isEmpty ? 'No catalog plants yet' : 'No results for "$query"',
                     style: AppTypography.displayM(color: AppColors.warmGray)),
                 const SizedBox(height: 8),
                 Text('Try a common name or variety.', style: AppTypography.bodyS()),
@@ -680,7 +784,12 @@ class _SearchResults extends ConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text('${plants.length} results', style: AppTypography.monoS()),
+              child: Text(
+                query.isEmpty
+                    ? '${plants.length} plants · $zone'
+                    : '${plants.length} results',
+                style: AppTypography.monoS(),
+              ),
             ),
             const SizedBox(height: 12),
             Expanded(

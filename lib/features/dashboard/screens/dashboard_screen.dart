@@ -11,6 +11,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../shared/widgets/og_widgets.dart';
 import '../../../shared/utils/supabase_service.dart';
+import '../../../shared/utils/local_garden_store.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../plants/models/plant.dart';
 import '../../plants/providers/plant_providers.dart';
@@ -20,17 +21,39 @@ final _client = Supabase.instance.client;
 // Fetch plants from user's gardens with their garden name and indoor start date
 final startingSoonProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final userId = _client.auth.currentUser?.id;
-  if (userId == null) return [];
-
   final zone = ref.read(authStateNotifierProvider).value?.zone ?? 'Zone 6a';
 
-  // Get all garden plants with garden name
-  final res = await _client
-      .from('garden_plants')
-      .select('plant_id, gardens!inner(id, name, emoji, user_id)')
-      .eq('gardens.user_id', userId);
+  List<Map<String, dynamic>> res = [];
+  if (userId != null) {
+    try {
+      final remote = await _client
+          .from('garden_plants')
+          .select('plant_id, gardens!inner(id, name, emoji, user_id)')
+          .eq('gardens.user_id', userId);
+      res = List<Map<String, dynamic>>.from(remote as List);
+    } catch (_) {}
+  }
 
-  if ((res as List).isEmpty) return [];
+  if (res.isEmpty) {
+    final store = ref.read(localGardenStoreProvider);
+    final gardens = await store.gardens();
+    for (final garden in gardens) {
+      final plants = await store.gardenPlants(garden.id);
+      for (final plant in plants) {
+        res.add({
+          'plant_id': plant['plantId'],
+          'gardens': {
+            'id': garden.id,
+            'name': garden.name,
+            'emoji': garden.emoji,
+            'user_id': garden.userId,
+          },
+        });
+      }
+    }
+  }
+
+  if (res.isEmpty) return [];
 
   // Get unique plant IDs
   final plantIds = res.map((r) => r['plant_id'] as String).toSet().toList();

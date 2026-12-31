@@ -45,10 +45,11 @@ void main() {
       minDaysToHarvest: 10,
       companionPlants: 'basil',
       zoneCompatibleOnly: true,
+      harvestSeason: 'Summer',
     );
 
     expect(filters.hasActiveFilters, isTrue);
-    expect(filters.activeCount, 7);
+    expect(filters.activeCount, 8);
   });
 
   test('clearSun and clearWater drop those filters', () {

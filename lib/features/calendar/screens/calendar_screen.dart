@@ -8,22 +8,31 @@ import '../../../shared/widgets/og_widgets.dart';
 import '../../../shared/utils/supabase_service.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../plants/models/plant.dart';
+import '../../plants/zone_browse.dart';
+import '../../../shared/utils/local_garden_store.dart';
 
 final _client = Supabase.instance.client;
 
 final userCalendarPlantsProvider = FutureProvider<List<Plant>>((ref) async {
+  final plantIds = <String>{};
   final userId = _client.auth.currentUser?.id;
-  if (userId == null) return [];
+  if (userId != null) {
+    try {
+      final res = await _client
+          .from('garden_plants')
+          .select('plant_id, gardens!inner(user_id)')
+          .eq('gardens.user_id', userId);
+      plantIds.addAll((res as List).map((r) => r['plant_id'] as String));
+    } catch (_) {}
+  }
 
-  final res = await _client
-      .from('garden_plants')
-      .select('plant_id, gardens!inner(user_id)')
-      .eq('gardens.user_id', userId);
-
-  final plantIds = (res as List)
-      .map((r) => r['plant_id'] as String)
-      .toSet()
-      .toList();
+  if (plantIds.isEmpty) {
+    final store = ref.read(localGardenStoreProvider);
+    final gardens = await store.gardens();
+    for (final garden in gardens) {
+      plantIds.addAll(await store.gardenPlantIds(garden.id));
+    }
+  }
 
   if (plantIds.isEmpty) return [];
 
@@ -42,6 +51,7 @@ class CalendarScreen extends ConsumerStatefulWidget {
 }
 
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
+  String? _viewZone;
   static const _months = [
     'Jan','Feb','Mar','Apr','May','Jun',
     'Jul','Aug','Sep','Oct','Nov','Dec'
@@ -60,7 +70,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   Widget build(BuildContext context) {
     final plantsAsync = ref.watch(userCalendarPlantsProvider);
     final authState = ref.watch(authStateNotifierProvider).value;
-    final locationText = authState?.location ?? authState?.zone ?? 'your area';
+    final userZone = authState?.zone ?? 'Zone 6a';
+    final viewZone = _viewZone ?? userZone;
+    final locationText = viewZone == userZone
+        ? (authState?.location ?? userZone)
+        : viewZone;
     final currentMonth = DateTime.now().month;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -101,6 +115,24 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       ZoneBadge(zone: locationText),
                     ],
                   ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 36,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                children: [
+                  for (final zone in browseZonesFor(userZone))
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(zone == userZone ? '$zone · mine' : zone),
+                        selected: viewZone == zone,
+                        onSelected: (_) => setState(() => _viewZone = zone),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -189,7 +221,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                 separatorBuilder: (_, __) => const Divider(height: 1),
                                 itemBuilder: (_, i) => _CalendarRow(
                                   plant: plants[i],
-                                  zone: authState?.zone ?? 'Zone 6a',
+                                  zone: viewZone,
                                   currentMonth: currentMonth,
                                   months: _months,
                                   fullMonths: _fullMonths,
@@ -238,7 +270,7 @@ class _CalendarRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final calendar = plant.calendarByZone[zone];
+    final calendar = calendarForZone(plant, zone);
 
     final indoorMonth     = _monthIndex(calendar?.indoorStart);
     final transplantMonth = _monthIndex(calendar?.transplant);

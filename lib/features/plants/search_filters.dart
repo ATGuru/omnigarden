@@ -1,4 +1,5 @@
 import 'models/plant.dart';
+import 'zone_browse.dart';
 
 // ── Search Filters Model ───────────────────────────────────────
 
@@ -11,6 +12,8 @@ class SearchFilters {
   final int maxDaysToHarvest;
   final String companionPlants;
   final bool zoneCompatibleOnly;
+  final String? harvestSeason;
+  final String? harvestPace;
 
   const SearchFilters({
     this.categories = const [],
@@ -21,6 +24,8 @@ class SearchFilters {
     this.maxDaysToHarvest = 365,
     this.companionPlants = '',
     this.zoneCompatibleOnly = false,
+    this.harvestSeason,
+    this.harvestPace,
   });
 
   bool get hasActiveFilters =>
@@ -29,8 +34,11 @@ class SearchFilters {
       waterNeed != null ||
       plantingMethods.isNotEmpty ||
       minDaysToHarvest > 0 ||
+      maxDaysToHarvest < 365 ||
       companionPlants.isNotEmpty ||
-      zoneCompatibleOnly;
+      zoneCompatibleOnly ||
+      harvestSeason != null ||
+      harvestPace != null;
 
   int get activeCount {
     int count = 0;
@@ -38,9 +46,12 @@ class SearchFilters {
     if (sunRequirement != null) count++;
     if (waterNeed != null) count++;
     if (plantingMethods.isNotEmpty) count++;
-    if (minDaysToHarvest > 0) count++;
+    if (minDaysToHarvest > 0 || maxDaysToHarvest < 365 || harvestPace != null) {
+      count++;
+    }
     if (companionPlants.isNotEmpty) count++;
     if (zoneCompatibleOnly) count++;
+    if (harvestSeason != null) count++;
     return count;
   }
 
@@ -55,6 +66,10 @@ class SearchFilters {
     int? maxDaysToHarvest,
     String? companionPlants,
     bool? zoneCompatibleOnly,
+    String? harvestSeason,
+    bool clearSeason = false,
+    String? harvestPace,
+    bool clearPace = false,
   }) {
     return SearchFilters(
       categories: categories ?? this.categories,
@@ -65,7 +80,22 @@ class SearchFilters {
       maxDaysToHarvest: maxDaysToHarvest ?? this.maxDaysToHarvest,
       companionPlants: companionPlants ?? this.companionPlants,
       zoneCompatibleOnly: zoneCompatibleOnly ?? this.zoneCompatibleOnly,
+      harvestSeason: clearSeason ? null : harvestSeason ?? this.harvestSeason,
+      harvestPace: clearPace ? null : harvestPace ?? this.harvestPace,
     );
+  }
+}
+
+({int min, int max}) daysRangeForPace(String pace) {
+  switch (pace) {
+    case 'Quick':
+      return (min: 0, max: 49);
+    case 'Season':
+      return (min: 50, max: 80);
+    case 'Long':
+      return (min: 81, max: 365);
+    default:
+      return (min: 0, max: 365);
   }
 }
 
@@ -114,11 +144,22 @@ bool plantMatchesFilters(
     }
   }
 
-  if (filters.minDaysToHarvest > 0 || filters.maxDaysToHarvest < 365) {
-    if (plant.daysToMaturity < filters.minDaysToHarvest ||
-        plant.daysToMaturity > filters.maxDaysToHarvest) {
+  var minDays = filters.minDaysToHarvest;
+  var maxDays = filters.maxDaysToHarvest;
+  if (filters.harvestPace != null) {
+    final range = daysRangeForPace(filters.harvestPace!);
+    minDays = range.min;
+    maxDays = range.max;
+  }
+  if (minDays > 0 || maxDays < 365) {
+    if (plant.daysToMaturity < minDays || plant.daysToMaturity > maxDays) {
       return false;
     }
+  }
+
+  if (filters.harvestSeason != null) {
+    final season = harvestSeasonFor(plant, zone: zone);
+    if (season != filters.harvestSeason) return false;
   }
 
   if (filters.companionPlants.trim().isNotEmpty) {
@@ -129,7 +170,7 @@ bool plantMatchesFilters(
     if (!hasCompanion) return false;
   }
 
-  if (filters.zoneCompatibleOnly && !plant.calendarByZone.containsKey(zone)) {
+  if (filters.zoneCompatibleOnly && !plantHasZone(plant, zone)) {
     return false;
   }
 
@@ -185,8 +226,9 @@ String inferPlantCategory(Plant plant) {
 
 List<String> plantingMethodsFor(Plant plant, {String zone = 'Zone 6a'}) {
   final methods = <String>{};
-  final calendars = plant.calendarByZone[zone] != null
-      ? [plant.calendarByZone[zone]!]
+  final zoneCalendar = calendarForZone(plant, zone);
+  final calendars = zoneCalendar != null
+      ? [zoneCalendar]
       : plant.calendarByZone.values;
 
   for (final calendar in calendars) {

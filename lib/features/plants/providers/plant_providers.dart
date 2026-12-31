@@ -3,9 +3,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../custom_variety.dart';
 import '../models/plant.dart';
 import '../../../shared/utils/supabase_service.dart';
 import '../../../shared/utils/cache_provider.dart';
+import '../../../shared/utils/local_garden_store.dart';
 import '../../auth/providers/auth_provider.dart';
 
 part 'plant_providers.g.dart';
@@ -22,12 +24,26 @@ class PlantSearchQuery extends _$PlantSearchQuery {
 
 // ── Search results ────────────────────────────────────────
 @riverpod
+Future<List<Plant>> catalogPlants(CatalogPlantsRef ref) async {
+  final service = ref.read(plantServiceProvider);
+  final cache = ref.read(cacheServiceProvider);
+  return service.catalogPlants(cache: cache);
+}
+
+@riverpod
+Future<List<CustomVariety>> customVarieties(CustomVarietiesRef ref) {
+  return ref.read(localGardenStoreProvider).customVarieties();
+}
+
+@riverpod
 Future<List<Plant>> plantSearchResults(PlantSearchResultsRef ref) async {
   final query = ref.watch(plantSearchQueryProvider);
-  if (query.trim().isEmpty) return [];
-
   final service = ref.read(plantServiceProvider);
   final cache   = ref.read(cacheServiceProvider);
+
+  if (query.trim().isEmpty) {
+    return service.catalogPlants(cache: cache);
+  }
 
   final exact = await service.searchPlants(query, cache: cache);
   if (exact.isNotEmpty) return exact;

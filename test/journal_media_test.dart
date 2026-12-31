@@ -1,0 +1,69 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:omnigarden/features/gardens/journal_media.dart';
+import 'package:omnigarden/features/gardens/models/garden.dart';
+import 'package:omnigarden/shared/utils/local_garden_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  test('one photo stays a plain URL and several photos round-trip as JSON', () {
+    expect(encodeJournalPhotos(['/tmp/a.jpg']), '/tmp/a.jpg');
+    final encoded = encodeJournalPhotos(['/tmp/a.jpg', '/tmp/b.jpg']);
+    expect(journalPhotoUrls(encoded), ['/tmp/a.jpg', '/tmp/b.jpg']);
+    expect(journalPhotoUrls('/tmp/old.jpg'), ['/tmp/old.jpg']);
+    expect(journalPhotoUrls(null), isEmpty);
+  });
+
+  test('journal timeline keeps one plant in date order', () {
+    final entries = [
+      JournalEntry(
+        id: '2',
+        gardenId: 'g1',
+        plantId: 'local-tomato',
+        entryDate: DateTime(2026, 6, 2),
+        note: 'Fruit set',
+      ),
+      JournalEntry(
+        id: '1',
+        gardenId: 'g1',
+        plantId: 'local-tomato',
+        entryDate: DateTime(2026, 5, 1),
+        note: 'Transplanted',
+      ),
+      JournalEntry(
+        id: '3',
+        gardenId: 'g1',
+        plantId: 'local-basil',
+        entryDate: DateTime(2026, 5, 3),
+        note: 'Basil up',
+      ),
+    ];
+
+    final timeline = journalTimelineForPlant(entries, 'local-tomato');
+    expect(timeline.map((e) => e.note), ['Transplanted', 'Fruit set']);
+  });
+
+  test('reusable photos come from earlier journal entries', () async {
+    final store = LocalGardenStore();
+    final garden = await store.createGarden(name: 'Journal bed', emoji: '📓');
+    await store.addJournalEntry(
+      gardenId: garden.id,
+      plantId: 'local-tomato',
+      entryDate: DateTime(2026, 5, 1),
+      photoUrl: encodeJournalPhotos(['/photos/one.jpg', '/photos/two.jpg']),
+    );
+    await store.addJournalEntry(
+      gardenId: garden.id,
+      entryDate: DateTime(2026, 5, 2),
+      photoUrl: '/photos/one.jpg',
+    );
+
+    final photos = reusableJournalPhotos(await store.journalEntries(garden.id));
+    expect(photos, ['/photos/one.jpg', '/photos/two.jpg']);
+  });
+}
