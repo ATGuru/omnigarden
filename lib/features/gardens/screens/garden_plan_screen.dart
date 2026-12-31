@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/og_widgets.dart';
+import '../../../shared/utils/local_garden_store.dart';
 
 class GardenPlanScreen extends ConsumerStatefulWidget {
   const GardenPlanScreen({
@@ -71,16 +72,41 @@ class _GardenPlanScreenState extends ConsumerState<GardenPlanScreen> {
           .select('id, plant_id, custom_name, plants(common_name, emoji, mature_height, companions)')
           .eq('garden_id', widget.gardenId);
 
+      final remotePlants = List<Map<String, dynamic>>.from(plants);
+      if (remotePlants.isEmpty) {
+        throw StateError('no remote garden plants');
+      }
+
       setState(() {
-        _gardenPlants     = List<Map<String, dynamic>>.from(plants);
+        _gardenPlants     = remotePlants;
         _selectedPlantIds = _gardenPlants.map((p) => p['plant_id'] as String).toSet();
         _quantities = {
           for (final p in _gardenPlants)
             p['plant_id'] as String: 1
         };
       });
+    } catch (_) {
+      final rows = await LocalGardenStore().gardenPlants(widget.gardenId);
+      final plants = rows
+          .map((row) => {
+                'id': row['id'],
+                'plant_id': row['plantId'] ?? row['plant_id'],
+                'custom_name': row['customName'] ?? row['custom_name'],
+                'plants': row['plants'] ?? <String, dynamic>{},
+              })
+          .where((row) => row['plant_id'] is String)
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _gardenPlants = plants;
+        _selectedPlantIds =
+            _gardenPlants.map((p) => p['plant_id'] as String).toSet();
+        _quantities = {
+          for (final p in _gardenPlants) p['plant_id'] as String: 1,
+        };
+      });
     } finally {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 

@@ -415,7 +415,7 @@ class _JournalTimelineState extends ConsumerState<_JournalTimeline> {
             backgroundColor: AppColors.charcoal,
             onRefresh: () async => widget.onRefresh(),
             child: ListView.separated(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
               itemCount: visible.length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (_, i) => _JournalEntryCard(

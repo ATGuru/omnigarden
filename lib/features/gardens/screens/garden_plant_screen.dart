@@ -311,7 +311,7 @@ class _GardenPlantScreenState extends ConsumerState<GardenPlantScreen> {
         SectionLabel(label: 'Status'),
         const SizedBox(height: 10),
         SizedBox(
-          height: 64,
+          height: 72 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: _statuses.length,
@@ -326,7 +326,7 @@ class _GardenPlantScreenState extends ConsumerState<GardenPlantScreen> {
                 onTap: () => setState(() => _status = value),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
-                  width: 72,
+                  width: 88,
                   decoration: BoxDecoration(
                     color: selected
                         ? AppColors.terracotta
@@ -346,8 +346,10 @@ class _GardenPlantScreenState extends ConsumerState<GardenPlantScreen> {
                       Text(label,
                           style: AppTypography.monoS(
                             color: selected ? Colors.white : AppColors.warmGray,
-                          ).copyWith(fontSize: 9),
-                          textAlign: TextAlign.center),
+                          ).copyWith(fontSize: 10),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.visible),
                     ],
                   ),
                 ),

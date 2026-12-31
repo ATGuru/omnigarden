@@ -64,6 +64,14 @@ void main() {
     await tester.tap(find.text('Filters'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('My zone only'));
+    await tester.pumpAndSettle();
+    final applyRect = tester.getRect(find.text('Apply Filters'));
+    final zoneRect = tester.getRect(find.text('My zone only'));
+    expect(applyRect.top, greaterThanOrEqualTo(zoneRect.bottom));
+
+    await tester.ensureVisible(find.text('Herbs'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Herbs'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Apply Filters'));

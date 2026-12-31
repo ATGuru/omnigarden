@@ -120,6 +120,7 @@ Widget journalPhotoStrip(
         height: height,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.only(right: 12),
           itemCount: photos.length,
           separatorBuilder: (_, __) => const SizedBox(width: 8),
           itemBuilder: (_, i) => ClipRRect(

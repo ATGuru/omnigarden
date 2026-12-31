@@ -439,16 +439,17 @@ class _FilterSheetState extends State<_FilterSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final maxHeight = MediaQuery.sizeOf(context).height * 0.9;
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        child: Container(
-      decoration: const BoxDecoration(
-        color: AppColors.charcoal,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: Column(
+    final media = MediaQuery.of(context);
+    final sheetHeight = (media.size.height * 0.88) - media.padding.bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+      child: SizedBox(
+        height: sheetHeight,
+        child: Material(
+          color: AppColors.charcoal,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
         children: [
           // Handle
           Container(
@@ -462,7 +463,7 @@ class _FilterSheetState extends State<_FilterSheet> {
 
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -601,24 +602,25 @@ class _FilterSheetState extends State<_FilterSheet> {
             ),
           ),
 
-          // Apply button
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              8,
-              20,
-              MediaQuery.viewInsetsOf(context).bottom + 16,
-            ),
-            child: OGButton(
-              label: 'Apply Filters',
-              onPressed: () {
-                widget.onApply(_local);
-                Navigator.pop(context);
-              },
+          // Apply button stays in its own row so it cannot cover the filters.
+          Material(
+            color: AppColors.charcoal,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: OGButton(
+                  label: 'Apply Filters',
+                  onPressed: () {
+                    widget.onApply(_local);
+                    Navigator.pop(context);
+                  },
+                ),
+              ),
             ),
           ),
         ],
-      ),
+          ),
         ),
       ),
     );
