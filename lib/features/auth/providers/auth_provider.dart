@@ -11,6 +11,7 @@ import '../../../shared/utils/garden_sync.dart';
 import '../../../shared/utils/local_garden_store.dart';
 import '../../../shared/utils/cloud_errors.dart';
 import '../../calendar/frost_dates.dart';
+import '../../gardens/providers/garden_provider.dart';
 
 part 'auth_provider.g.dart';
 
@@ -86,7 +87,10 @@ class AuthStateNotifier extends _$AuthStateNotifier {
       if (frostLast != null) await prefs.setString(frostOverrideLastKey, frostLast);
       if (frostFirst != null) await prefs.setString(frostOverrideFirstKey, frostFirst);
     }
-    unawaited(GardenSyncService().syncIfSignedIn());
+    unawaited(() async {
+      await GardenSyncService().syncIfSignedIn();
+      _refreshGardenProviders();
+    }());
   }
 
   // Keep listening for future auth changes
@@ -146,6 +150,7 @@ class AuthStateNotifier extends _$AuthStateNotifier {
     final prefs = await ref.read(sharedPrefsProvider.future);
     await prefs.setBool(_guestKey, false);
     await GardenSyncService().migrateGuestGardenAndSync();
+    _refreshGardenProviders();
     final current = state.value ?? const AuthState();
     state = AsyncData(current.copyWith(user: user, isGuest: false));
   } catch (e, st) {
@@ -167,6 +172,7 @@ class AuthStateNotifier extends _$AuthStateNotifier {
     String? location = prefs.getString('user_location');
 
     await GardenSyncService().migrateGuestGardenAndSync();
+    _refreshGardenProviders();
 
     zip = prefs.getString(_zipKey) ?? zip;
     zone = prefs.getString(_zoneKey) ?? zone;
@@ -320,6 +326,14 @@ class AuthStateNotifier extends _$AuthStateNotifier {
       user: null,
       isGuest: true,
     ));
+  }
+
+  void _refreshGardenProviders() {
+    ref.invalidate(gardensProvider);
+    ref.invalidate(gardenNotifierProvider);
+    ref.invalidate(gardenPlantIdsProvider);
+    ref.invalidate(gardenPlantRecordsProvider);
+    ref.invalidate(journalEntriesProvider);
   }
 }
 

@@ -9,6 +9,7 @@ import '../../features/calendar/garden_task_store.dart';
 import '../../features/gardens/journal_media.dart';
 import '../../features/gardens/models/garden.dart';
 import '../../features/plants/custom_variety.dart';
+import '../../features/plants/local_catalog.dart';
 import 'cloud_errors.dart';
 import 'local_garden_store.dart';
 
@@ -298,6 +299,9 @@ class GardenSyncService {
     }
 
     final gardenIds = gardensById.keys.toList();
+    final remoteVarieties = List<Map<String, dynamic>>.from(
+      await _client.from('custom_varieties').select().eq('user_id', userId) as List,
+    );
     final localPlants = await _store.allGardenPlantRows();
     final plantsById = {
       for (final row in localPlants) row['id'] as String: row,
@@ -309,25 +313,35 @@ class GardenSyncService {
             .select()
             .inFilter('garden_id', gardenIds) as List,
       );
+      final plantLookup = await _plantDisplayLookup(
+        remotePlants
+            .map((row) => row['plant_id']?.toString())
+            .whereType<String>()
+            .toSet(),
+        remoteVarieties,
+      );
       for (final remote in remotePlants) {
         final id = remote['id'] as String;
+        final plantId = remote['plant_id']?.toString();
+        final existingPlant = plantsById[id]?['plants'];
         plantsById[id] = {
           ...?plantsById[id],
           'id': id,
           'gardenId': remote['garden_id'],
-          'plantId': remote['plant_id']?.toString(),
+          'plantId': plantId,
           'status': remote['status'] ?? 'planning',
           'plantedDate': remote['planted_date'],
           'customName': remote['custom_name'],
           'notes': remote['notes'],
           'photoUrls': List<String>.from(remote['photo_urls'] ?? const []),
-          'plants': plantsById[id]?['plants'] ??
-              {
-                'id': remote['plant_id']?.toString(),
-                'common_name': remote['custom_name'] ?? 'Plant',
-                'latin_name': '',
-                'emoji': '🌱',
-              },
+          'plants': _resolvedPlantDisplay(
+            plantId: plantId,
+            customName: remote['custom_name'] as String?,
+            existing: existingPlant is Map
+                ? Map<String, dynamic>.from(existingPlant)
+                : null,
+            lookup: plantLookup,
+          ),
         };
       }
     }
@@ -359,9 +373,6 @@ class GardenSyncService {
       }
     }
 
-    final remoteVarieties = List<Map<String, dynamic>>.from(
-      await _client.from('custom_varieties').select().eq('user_id', userId) as List,
-    );
     final varietiesById = {
       for (final row in await _store.allVarietyRows()) row['id'] as String: row,
     };
@@ -405,6 +416,81 @@ class GardenSyncService {
       completedGardenTasksKey,
       completed.toList()..sort(),
     );
+  }
+
+  Future<Map<String, Map<String, dynamic>>> _plantDisplayLookup(
+    Set<String> plantIds,
+    List<Map<String, dynamic>> remoteVarieties,
+  ) async {
+    final lookup = <String, Map<String, dynamic>>{};
+    for (final id in plantIds) {
+      final local = localCatalogPlantById(id);
+      if (local != null) {
+        lookup[id] = {
+          'id': local.id,
+          'common_name': local.commonName,
+          'latin_name': local.latinName,
+          'emoji': local.emoji,
+        };
+      }
+    }
+    for (final variety in remoteVarieties) {
+      final id = variety['id'] as String?;
+      if (id == null) continue;
+      lookup[id] = {
+        'id': id,
+        'common_name': variety['name'] ?? 'Plant',
+        'latin_name': variety['latin_name'] ?? '',
+        'emoji': variety['emoji'] ?? '🌱',
+      };
+    }
+    final missing = plantIds
+        .where((id) => !lookup.containsKey(id) && isUuid(id))
+        .toList();
+    if (missing.isEmpty) return lookup;
+    try {
+      final rows = List<Map<String, dynamic>>.from(
+        await _client
+            .from('plants')
+            .select('id, common_name, latin_name, emoji')
+            .inFilter('id', missing) as List,
+      );
+      for (final row in rows) {
+        final id = row['id'] as String?;
+        if (id == null) continue;
+        lookup[id] = {
+          'id': id,
+          'common_name': row['common_name'] ?? 'Plant',
+          'latin_name': row['latin_name'] ?? '',
+          'emoji': row['emoji'] ?? '🌱',
+        };
+      }
+    } catch (_) {}
+    return lookup;
+  }
+
+  Map<String, dynamic> _resolvedPlantDisplay({
+    required String? plantId,
+    required String? customName,
+    required Map<String, dynamic>? existing,
+    required Map<String, Map<String, dynamic>> lookup,
+  }) {
+    final lookedUp = plantId == null ? null : lookup[plantId];
+    final existingName = existing?['common_name']?.toString();
+    if (existingName != null &&
+        existingName.isNotEmpty &&
+        existingName != 'Plant') {
+      return existing!;
+    }
+    if (lookedUp != null) return lookedUp;
+    return {
+      'id': plantId,
+      'common_name': (customName != null && customName.isNotEmpty)
+          ? customName
+          : 'Plant',
+      'latin_name': '',
+      'emoji': '🌱',
+    };
   }
 
   Future<String?> _syncMediaPath(String? path, {required String gardenId}) async {
