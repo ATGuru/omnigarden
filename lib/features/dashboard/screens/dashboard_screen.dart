@@ -233,9 +233,10 @@ class _DashboardHero extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final tip = _getSeasonalTip(location);
     final frost = AppConstants.frostDates[zone];
+    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
 
     return SliverAppBar(
-      expandedHeight: 220,
+      expandedHeight: 220 * textScale,
       pinned: true,
       backgroundColor: AppColors.moss,
       systemOverlayStyle: SystemUiOverlayStyle.light,
@@ -261,29 +262,39 @@ class _DashboardHero extends ConsumerWidget {
           child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 52, 20, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  ZoneBadge(zone: location ?? zone),
-                  const SizedBox(height: 12),
-                  Text(
-                    tip['headline']!,
-                    style: AppTypography.displayM(color: AppColors.cream),
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    tip['tagline']!,
-                    style: AppTypography.bodyS(color: AppColors.cream.withOpacity(0.9)),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 12),
-                  if (frost != null)
-                    FrostChip(label: 'Last frost', date: frost['last'] ?? '—'),
-                ],
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          ZoneBadge(zone: location ?? zone),
+                          const SizedBox(height: 12),
+                          Text(
+                            tip['headline']!,
+                            style: AppTypography.displayM(color: AppColors.cream),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            tip['tagline']!,
+                            style: AppTypography.bodyS(
+                              color: AppColors.cream.withOpacity(0.9),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          if (frost != null)
+                            FrostChip(
+                              label: 'Last frost',
+                              date: frost['last'] ?? '—',
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           ),
