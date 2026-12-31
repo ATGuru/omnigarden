@@ -311,7 +311,7 @@ class _GardenPlantScreenState extends ConsumerState<GardenPlantScreen> {
         SectionLabel(label: 'Status'),
         const SizedBox(height: 10),
         SizedBox(
-          height: 72 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6),
+          height: 78 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.8),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: _statuses.length,
@@ -326,7 +326,8 @@ class _GardenPlantScreenState extends ConsumerState<GardenPlantScreen> {
                 onTap: () => setState(() => _status = value),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
-                  width: 88,
+                  constraints: const BoxConstraints(minWidth: 88),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
                     color: selected
                         ? AppColors.terracotta
@@ -343,13 +344,15 @@ class _GardenPlantScreenState extends ConsumerState<GardenPlantScreen> {
                     children: [
                       Text(emoji, style: const TextStyle(fontSize: 20)),
                       const SizedBox(height:4),
-                      Text(label,
-                          style: AppTypography.monoS(
-                            color: selected ? Colors.white : AppColors.warmGray,
-                          ).copyWith(fontSize: 10),
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.visible),
+                      Text(
+                        label,
+                        style: AppTypography.monoS(
+                          color: selected ? Colors.white : AppColors.warmGray,
+                        ).copyWith(fontSize: 11),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
                     ],
                   ),
                 ),
