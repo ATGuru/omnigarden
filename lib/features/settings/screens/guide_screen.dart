@@ -335,7 +335,7 @@ class GuideScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Planting reminders follow the calendar for plants in your gardens. The notification switches on the Settings screen are saved on this phone and control which of those reminders are scheduled.',
+                    'Planting reminders follow the calendar for plants in your gardens. The notification switches on the Settings screen are saved on this phone and control which of those reminders are scheduled. This week’s tasks lists sowing, transplanting, harvesting, and reminders for the current week, and you can mark a job done. Frost dates on the Settings screen can be changed if your garden is warmer or colder than the zone chart; the calendar, tasks, and reminders then follow the new dates. Reset puts the zone defaults back. Removing a plant or garden also removes its tasks and reminders.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                   const SizedBox(height: 12),

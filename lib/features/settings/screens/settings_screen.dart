@@ -53,6 +53,18 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           _ActionRow(
+            emoji: '❄️',
+            label: 'Frost dates',
+            onTap: () => context.push('/frost-dates'),
+          ),
+          const SizedBox(height: 8),
+          _ActionRow(
+            emoji: '✅',
+            label: 'This week’s tasks',
+            onTap: () => context.push('/weekly-tasks'),
+          ),
+          const SizedBox(height: 8),
+          _ActionRow(
             emoji: '🔑',
             label: 'Change Password',
             onTap: () => _showChangePassword(context),
@@ -333,10 +345,11 @@ class NotificationSettingsSection extends ConsumerWidget {
 
       final auth = ref.read(authStateNotifierProvider).valueOrNull;
       final userId = auth?.user?.id;
-      if (userId == null) return;
+      final isGuest = auth?.isGuest ?? false;
+      if (userId == null && !isGuest) return;
 
       await ref.read(gardenSchedulerProvider).scheduleAll(
-            userId,
+            userId ?? 'guest-local',
             auth?.zone ?? 'Zone 6a',
           );
     } catch (_) {

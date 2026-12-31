@@ -15,6 +15,7 @@ import '../../../shared/utils/local_garden_store.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../plants/models/plant.dart';
 import '../../plants/providers/plant_providers.dart';
+import '../../calendar/frost_dates.dart';
 
 final _client = Supabase.instance.client;
 
@@ -22,6 +23,7 @@ final _client = Supabase.instance.client;
 final startingSoonProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final userId = _client.auth.currentUser?.id;
   final zone = ref.read(authStateNotifierProvider).value?.zone ?? 'Zone 6a';
+  final frost = await ref.read(frostDatesProvider.future);
 
   List<Map<String, dynamic>> res = [];
   if (userId != null) {
@@ -72,7 +74,12 @@ final startingSoonProvider = FutureProvider<List<Map<String, dynamic>>>((ref) as
       orElse: () => plants.first,
     );
     final garden = r['gardens'] as Map<String, dynamic>;
-    final calendar = plant.calendarByZone[zone];
+    final calendar = calendarWithFrost(
+      plant: plant,
+      zone: zone,
+      userZone: zone,
+      frost: frost,
+    );
     if (calendar != null && calendar.indoorStart != 'N/A') {
       results.add({
         'plant': plant,
@@ -175,6 +182,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       ),
                       const SizedBox(height: 8),
                       _QuickActionRow(
+                        emoji: '✅',
+                        title: 'This Week’s Tasks',
+                        subtitle: 'Sow, transplant, harvest',
+                        onTap: () => context.push('/weekly-tasks'),
+                      ),
+                      const SizedBox(height: 8),
+                      _QuickActionRow(
                         emoji: '🌿',
                         title: 'My Gardens',
                         subtitle: 'Track your plants',
@@ -232,7 +246,8 @@ class _DashboardHero extends ConsumerWidget {
     final location = authAsync.value?.location;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final tip = _getSeasonalTip(location);
-    final frost = AppConstants.frostDates[zone];
+    final frostDates = ref.watch(frostDatesProvider).value ??
+        defaultFrostDatesForZone(zone);
     final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
 
     return SliverAppBar(
@@ -285,11 +300,10 @@ class _DashboardHero extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          if (frost != null)
-                            FrostChip(
-                              label: 'Last frost',
-                              date: frost['last'] ?? '—',
-                            ),
+                          FrostChip(
+                            label: 'Last frost',
+                            date: frostDates.last,
+                          ),
                         ],
                       ),
                     ),
@@ -382,22 +396,15 @@ class _StartingSoonSliver extends ConsumerWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 2),
-                                Row(
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Text(
                                       '${item['gardenEmoji']} ${item['gardenName']}',
                                       style: AppTypography.bodyS(),
                                     ),
-                                    const SizedBox(width: 8),
-                                    Container(
-                                      width: 3,
-                                      height: 3,
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.warmGray,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
                                     Text(
                                       '🌱 Start ${item['indoorStart']}',
                                       style: AppTypography.monoS(
