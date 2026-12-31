@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -24,10 +23,9 @@ class _AddToGardenSheetState extends ConsumerState<AddToGardenSheet> {
     if (_selectedGardenId == null) return;
     setState(() => _saving = true);
     try {
-      await Supabase.instance.client.from('garden_plants').insert({
-        'garden_id': _selectedGardenId,
-        'plant_id': widget.plantId,
-      });
+      await ref
+          .read(gardenPlantNotifierProvider(_selectedGardenId!).notifier)
+          .addPlant(widget.plantId);
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -62,8 +60,12 @@ class _AddToGardenSheetState extends ConsumerState<AddToGardenSheet> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       padding: EdgeInsets.fromLTRB(
-        24, 24, 24,
-        MediaQuery.of(context).viewInsets.bottom + 24,
+        24,
+        24,
+        24,
+        MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom +
+            24,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

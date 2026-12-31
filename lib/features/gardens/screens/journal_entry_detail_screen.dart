@@ -3,92 +3,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:video_player/video_player.dart';
-
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/og_widgets.dart';
+import '../journal_media.dart';
 import '../models/garden.dart';
 import '../providers/garden_provider.dart';
-
-// ── Media Helper Functions ────────────────────────────────────────
-
-Widget _buildMediaWidget(String url, {double height = 220}) {
-  final isVideo = url.contains('.mp4') || url.contains('.mov') || url.contains('.avi');
-  if (isVideo) return _VideoPlayerWidget(url: url);
-  return Image.network(
-    url,
-    width: double.infinity,
-    height: height,
-    fit: BoxFit.cover,
-    errorBuilder: (_, __, ___) => Container(
-      height: height,
-      color: const Color(0xFF2A2A27),
-      child: const Center(child: Text('📷', style: TextStyle(fontSize: 40))),
-    ),
-  );
-}
-
-// ── Video Player Widget ────────────────────────────────────────
-
-class _VideoPlayerWidget extends StatefulWidget {
-  const _VideoPlayerWidget({required this.url});
-  final String url;
-
-  @override
-  State<_VideoPlayerWidget> createState() => _VideoPlayerWidgetState();
-}
-
-class _VideoPlayerWidgetState extends State<_VideoPlayerWidget> {
-  late VideoPlayerController _controller;
-  bool _initialized = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url))
-      ..initialize().then((_) {
-        setState(() => _initialized = true);
-      });
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => setState(() {
-        _controller.value.isPlaying ? _controller.pause() : _controller.play();
-      }),
-      child: Container(
-        width: double.infinity,
-        height: 220,
-        color: Colors.black,
-        child: _initialized
-          ? Stack(
-              alignment: Alignment.center,
-              children: [
-                AspectRatio(
-                  aspectRatio: _controller.value.aspectRatio,
-                  child: VideoPlayer(_controller),
-                ),
-                if (!_controller.value.isPlaying)
-                  const Icon(Icons.play_circle_fill,
-                      color: Color(0xFF7A9E4E), size: 64),
-              ],
-            )
-          : const Center(
-              child: CircularProgressIndicator(color: Color(0xFF7A9E4E)),
-            ),
-      ),
-    );
-  }
-}
 
 // ── Main Screen ────────────────────────────────────────────
 
@@ -156,7 +77,7 @@ class JournalEntryDetailScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Photo grid if photos exist
-                  if (entry.photoUrl != null) ...[
+                  if (journalPhotoUrls(entry.photoUrl).isNotEmpty) ...[
                     const SizedBox(height: 20),
                     Text(
                       'Photos',
@@ -165,23 +86,26 @@ class JournalEntryDetailScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    GestureDetector(
-                      onTap: () => _showFullScreenPhoto(context, entry.photoUrl!),
-                      child: Container(
-                        width: double.infinity,
-                        height: 200,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-                          border: Border.all(
-                            color: isDark ? AppColors.borderDark : AppColors.borderLight,
+                    ...journalPhotoUrls(entry.photoUrl).map((url) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: GestureDetector(
+                            onTap: () => _showFullScreenPhoto(context, url),
+                            child: Container(
+                              width: double.infinity,
+                              height: 200,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                                border: Border.all(
+                                  color: isDark ? AppColors.borderDark : AppColors.borderLight,
+                                ),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(AppTheme.radiusMD - 1),
+                                child: journalMediaImage(url, height: 200),
+                              ),
+                            ),
                           ),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(AppTheme.radiusMD - 1),
-                          child: _buildMediaWidget(entry.photoUrl!),
-                        ),
-                      ),
-                    ),
+                        )),
                     const SizedBox(height: 24),
                   ],
                   
@@ -206,7 +130,7 @@ class JournalEntryDetailScreen extends ConsumerWidget {
                       ),
                       child: Text(
                         entry.note!,
-                        style: AppTypography.bodyM(
+                        style: AppTypography.bodyL(
                           color: isDark ? AppColors.cream : AppColors.ink,
                         ).copyWith(height: 1.6),
                       ),
@@ -319,7 +243,7 @@ class JournalEntryDetailScreen extends ConsumerWidget {
             ),
             body: Center(
               child: InteractiveViewer(
-                child: _buildMediaWidget(photoUrl),
+                child: journalMediaImage(photoUrl),
               ),
             ),
           ),

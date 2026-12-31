@@ -7,13 +7,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../shared/widgets/og_widgets.dart';
 import '../providers/auth_provider.dart';
+import '../zip_lookup.dart';
 
 class ZipEntryScreen extends ConsumerStatefulWidget {
   const ZipEntryScreen({super.key});
@@ -37,24 +37,7 @@ class _ZipEntryScreenState extends ConsumerState<ZipEntryScreen> {
 
   // Phase 1 stub: ZIP prefix → zone
   // Covers main US zones. Phase 2: full 45,000-ZIP dataset in Supabase.
-  Future<Map<String, String>?> _lookupZip(String zip) async {
-  try {
-    final res = await Supabase.instance.client
-        .from('zip_codes')
-        .select('city, state_abbr, zone')
-        .eq('zip', zip)
-        .maybeSingle();
-
-    if (res == null) return null;
-
-    return {
-      'zone':     res['zone'] as String,
-      'location': '${res['city']}, ${res['state_abbr']}',
-    };
-  } catch (_) {
-    return null;
-  }
-}
+  Future<Map<String, String>?> _lookupZip(String zip) => lookupZip(zip);
 
   Future<void> _onZipChanged(String value) async {
   if (value.length == 5) {
@@ -178,7 +161,7 @@ class _ZipEntryScreenState extends ConsumerState<ZipEntryScreen> {
         : const SizedBox.shrink(),
   ),
 
-              const Spacer(),
+              const SizedBox(height: 32),
 
               OGButton(
                 label: _lookingUp

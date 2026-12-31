@@ -174,7 +174,7 @@ class GuideScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'The filter sheet can narrow results by category, sun, water, planting method, and zone. Selected chips stay on the search screen, and you can tap a chip to remove that filter.',
+                    'You can browse the catalog, add your own variety, and look at planting times for the zones next to yours. The filter sheet can narrow plants by category, sun, water, planting method, days to harvest, harvest season, and zone. Selected chips stay on the search screen, and you can tap a chip to remove that filter.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                   const SizedBox(height: 12),

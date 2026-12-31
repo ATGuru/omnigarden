@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -12,6 +13,7 @@ import '../../gardens/widgets/add_to_garden_sheet.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../models/plant.dart';
 import '../providers/plant_providers.dart';
+import '../zone_browse.dart';
 
 class PlantDetailScreen extends ConsumerStatefulWidget {
   const PlantDetailScreen({super.key, required this.plantId});
@@ -23,11 +25,13 @@ class PlantDetailScreen extends ConsumerStatefulWidget {
 
 class _PlantDetailScreenState extends ConsumerState<PlantDetailScreen> {
   int _activeStage = 0;
+  String? _viewZone;
 
   @override
   Widget build(BuildContext context) {
     final plantAsync = ref.watch(plantProvider(widget.plantId));
-    final zone = ref.watch(authStateNotifierProvider).value?.zone ?? 'Zone 6a';
+    final userZone = ref.watch(authStateNotifierProvider).value?.zone ?? 'Zone 6a';
+    final zone = _viewZone ?? userZone;
 
     return plantAsync.when(
       loading: () => const _PlantDetailSkeleton(),
@@ -41,8 +45,10 @@ class _PlantDetailScreenState extends ConsumerState<PlantDetailScreen> {
       data: (plant) => _PlantDetailContent(
         plant: plant,
         zone: zone,
+        userZone: userZone,
         activeStage: _activeStage,
         onStageChanged: (i) => setState(() => _activeStage = i),
+        onZoneChanged: (next) => setState(() => _viewZone = next),
       ),
     );
   }
@@ -53,17 +59,21 @@ class _PlantDetailContent extends StatelessWidget {
   const _PlantDetailContent({
     required this.plant,
     required this.zone,
+    required this.userZone,
     required this.activeStage,
     required this.onStageChanged,
+    required this.onZoneChanged,
   });
   final Plant plant;
   final String zone;
+  final String userZone;
   final int activeStage;
   final ValueChanged<int> onStageChanged;
+  final ValueChanged<String> onZoneChanged;
 
   @override
   Widget build(BuildContext context) {
-    final calendar = plant.calendarByZone[zone];
+    final calendar = calendarForZone(plant, zone);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -187,6 +197,45 @@ class _PlantDetailContent extends StatelessWidget {
                     ),
                   ],
                 ),
+                const SizedBox(height: 16),
+                Text('Planting zone', style: AppTypography.monoS(color: AppColors.warmGray)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: browseZonesFor(userZone).map((option) {
+                    final selected = option == zone;
+                    return GestureDetector(
+                      onTap: () => onZoneChanged(option),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? AppColors.terracotta.withOpacity(0.15)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: selected ? AppColors.terracotta : AppColors.borderDark,
+                          ),
+                        ),
+                        child: Text(
+                          option == userZone ? '$option · mine' : option,
+                          style: AppTypography.bodyS(
+                            color: selected ? AppColors.terracotta : AppColors.warmGray,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+                GestureDetector(
+                  onTap: () => context.push('/custom-variety?base=${plant.id}'),
+                  child: Text(
+                    'Save as my variety',
+                    style: AppTypography.labelM(color: AppColors.terracotta),
+                  ),
+                ),
                 const SizedBox(height: 20),
 
                 // Stats row
@@ -217,7 +266,11 @@ class _PlantDetailContent extends StatelessWidget {
 
                 // Zone calendar
                 if (calendar != null) ...[
-                  SectionLabel(label: 'Your $zone Timeline'),
+                  SectionLabel(
+                    label: zone == userZone
+                        ? 'Your $zone Timeline'
+                        : '$zone Timeline',
+                  ),
                   const SizedBox(height: 14),
                   _ZoneCalendarBar(calendar: calendar),
                   const SizedBox(height: 28),

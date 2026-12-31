@@ -113,7 +113,7 @@ class _GardenLunarScreenState extends ConsumerState<GardenLunarScreen> {
         SectionLabel(label: '30-Day Moon Calendar'),
         const SizedBox(height: 10),
         SizedBox(
-          height: 80,
+          height: 80 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.8),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: _calendar.length,
@@ -131,7 +131,7 @@ class _GardenLunarScreenState extends ConsumerState<GardenLunarScreen> {
                 onTap: () => _selectDate(date, phase),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
-                  width: 56,
+                  width: 56 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? Colors.white.withOpacity(0.2)

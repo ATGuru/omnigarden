@@ -6,7 +6,7 @@ part of 'garden_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$gardensHash() => r'27096dbf0326a2bbc551a8f8568b33b0f87d0e5b';
+String _$gardensHash() => r'66efc573ded8ec9b0ba2ed5832d98b8ce907efb4';
 
 /// See also [gardens].
 @ProviderFor(gardens)
@@ -20,7 +20,7 @@ final gardensProvider = AutoDisposeFutureProvider<List<Garden>>.internal(
 );
 
 typedef GardensRef = AutoDisposeFutureProviderRef<List<Garden>>;
-String _$journalEntriesHash() => r'4ef74fda3b3d720abcd34bc1454a6bc639b928a6';
+String _$journalEntriesHash() => r'f7a41d490ca0891f0b5205a5d4bb8a7e8de12003';
 
 /// Copied from Dart SDK
 class _SystemHash {
@@ -171,7 +171,7 @@ class _JournalEntriesProviderElement
   String get gardenId => (origin as JournalEntriesProvider).gardenId;
 }
 
-String _$gardenPlantIdsHash() => r'a1475991d9653ee202c47f553882d7cc7d5aae75';
+String _$gardenPlantIdsHash() => r'64a1debabd07f6f1b11263cf9e886d3b3c45f619';
 
 /// See also [gardenPlantIds].
 @ProviderFor(gardenPlantIds)
@@ -300,7 +300,142 @@ class _GardenPlantIdsProviderElement
   String get gardenId => (origin as GardenPlantIdsProvider).gardenId;
 }
 
-String _$gardenNotifierHash() => r'ad46d3cd501a68d7f7cd66991e6204c8b25fc4b7';
+String _$gardenPlantRecordsHash() =>
+    r'cae266b72d22bc64989419a690fbda925c9dabe6';
+
+/// See also [gardenPlantRecords].
+@ProviderFor(gardenPlantRecords)
+const gardenPlantRecordsProvider = GardenPlantRecordsFamily();
+
+/// See also [gardenPlantRecords].
+class GardenPlantRecordsFamily
+    extends Family<AsyncValue<List<Map<String, dynamic>>>> {
+  /// See also [gardenPlantRecords].
+  const GardenPlantRecordsFamily();
+
+  /// See also [gardenPlantRecords].
+  GardenPlantRecordsProvider call(
+    String gardenId,
+  ) {
+    return GardenPlantRecordsProvider(
+      gardenId,
+    );
+  }
+
+  @override
+  GardenPlantRecordsProvider getProviderOverride(
+    covariant GardenPlantRecordsProvider provider,
+  ) {
+    return call(
+      provider.gardenId,
+    );
+  }
+
+  static const Iterable<ProviderOrFamily>? _dependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
+
+  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
+
+  @override
+  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
+      _allTransitiveDependencies;
+
+  @override
+  String? get name => r'gardenPlantRecordsProvider';
+}
+
+/// See also [gardenPlantRecords].
+class GardenPlantRecordsProvider
+    extends AutoDisposeFutureProvider<List<Map<String, dynamic>>> {
+  /// See also [gardenPlantRecords].
+  GardenPlantRecordsProvider(
+    String gardenId,
+  ) : this._internal(
+          (ref) => gardenPlantRecords(
+            ref as GardenPlantRecordsRef,
+            gardenId,
+          ),
+          from: gardenPlantRecordsProvider,
+          name: r'gardenPlantRecordsProvider',
+          debugGetCreateSourceHash:
+              const bool.fromEnvironment('dart.vm.product')
+                  ? null
+                  : _$gardenPlantRecordsHash,
+          dependencies: GardenPlantRecordsFamily._dependencies,
+          allTransitiveDependencies:
+              GardenPlantRecordsFamily._allTransitiveDependencies,
+          gardenId: gardenId,
+        );
+
+  GardenPlantRecordsProvider._internal(
+    super._createNotifier, {
+    required super.name,
+    required super.dependencies,
+    required super.allTransitiveDependencies,
+    required super.debugGetCreateSourceHash,
+    required super.from,
+    required this.gardenId,
+  }) : super.internal();
+
+  final String gardenId;
+
+  @override
+  Override overrideWith(
+    FutureOr<List<Map<String, dynamic>>> Function(
+            GardenPlantRecordsRef provider)
+        create,
+  ) {
+    return ProviderOverride(
+      origin: this,
+      override: GardenPlantRecordsProvider._internal(
+        (ref) => create(ref as GardenPlantRecordsRef),
+        from: from,
+        name: null,
+        dependencies: null,
+        allTransitiveDependencies: null,
+        debugGetCreateSourceHash: null,
+        gardenId: gardenId,
+      ),
+    );
+  }
+
+  @override
+  AutoDisposeFutureProviderElement<List<Map<String, dynamic>>> createElement() {
+    return _GardenPlantRecordsProviderElement(this);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is GardenPlantRecordsProvider && other.gardenId == gardenId;
+  }
+
+  @override
+  int get hashCode {
+    var hash = _SystemHash.combine(0, runtimeType.hashCode);
+    hash = _SystemHash.combine(hash, gardenId.hashCode);
+
+    return _SystemHash.finish(hash);
+  }
+}
+
+mixin GardenPlantRecordsRef
+    on AutoDisposeFutureProviderRef<List<Map<String, dynamic>>> {
+  /// The parameter `gardenId` of this provider.
+  String get gardenId;
+}
+
+class _GardenPlantRecordsProviderElement
+    extends AutoDisposeFutureProviderElement<List<Map<String, dynamic>>>
+    with GardenPlantRecordsRef {
+  _GardenPlantRecordsProviderElement(super.provider);
+
+  @override
+  String get gardenId => (origin as GardenPlantRecordsProvider).gardenId;
+}
+
+String _$gardenNotifierHash() => r'3967a8378e87d94095cec5c3e5fc4f49ddb46fbd';
 
 /// See also [GardenNotifier].
 @ProviderFor(GardenNotifier)
@@ -316,7 +451,7 @@ final gardenNotifierProvider =
 );
 
 typedef _$GardenNotifier = AutoDisposeAsyncNotifier<List<Garden>>;
-String _$journalNotifierHash() => r'8930a4ae938139cc31da4b940388f8131a9a9508';
+String _$journalNotifierHash() => r'1c919eff870acf97cfc7727c245e8224175900e0';
 
 abstract class _$JournalNotifier
     extends BuildlessAutoDisposeAsyncNotifier<List<JournalEntry>> {
@@ -462,7 +597,7 @@ class _JournalNotifierProviderElement
 }
 
 String _$gardenPlantNotifierHash() =>
-    r'9c212b0c609d1a39ab1200ab6e790bcfb7cd16c6';
+    r'44e93725a043b2590d7d3cfb3f39ae1c860038bc';
 
 abstract class _$GardenPlantNotifier
     extends BuildlessAutoDisposeAsyncNotifier<List<String>> {

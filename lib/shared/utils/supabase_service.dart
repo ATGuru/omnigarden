@@ -3,8 +3,11 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/auth/models/app_user.dart';
+import '../../features/plants/custom_variety.dart';
+import '../../features/plants/local_catalog.dart';
 import '../../features/plants/models/plant.dart';
 import 'cache_service.dart';
+import 'local_garden_store.dart';
 
 part 'supabase_service.g.dart';
 
@@ -49,16 +52,42 @@ class AuthService {
 // ── Plants ───────────────────────────────────────────────
 
 class PlantService {
+  PlantService({LocalGardenStore? store}) : _store = store ?? LocalGardenStore();
+
+  final LocalGardenStore _store;
+
+  Future<List<CustomVariety>> _customVarieties() => _store.customVarieties();
+
+  Future<List<Plant>> catalogPlants({CacheService? cache}) async {
+    try {
+      final res = await _client
+          .from('plants')
+          .select('*, plant_stages(*), plant_calendar(*), plant_varieties(*)')
+          .limit(200);
+      final remote = (res as List)
+          .map((p) => _mapPlant(Map<String, dynamic>.from(p)))
+          .toList();
+      if (remote.isNotEmpty) {
+        return mergeCustomVarieties(remote, await _customVarieties());
+      }
+    } catch (_) {}
+    return mergeCustomVarieties(localCatalogPlants(), await _customVarieties());
+  }
+
   Future<List<Plant>> searchPlants(String query, {CacheService? cache}) async {
+  final customMatches = searchCustomVarieties(await _customVarieties(), query);
+
   if (cache != null) {
     final cached = cache.get<List>(CacheService.searchKey(query));
     if (cached != null) {
-      return cached
-        .map((p) => _mapPlant(Map<String, dynamic>.from(p)))
-        .toList();
+      return [
+        ...customMatches,
+        ...cached.map((p) => _mapPlant(Map<String, dynamic>.from(p))),
+      ];
     }
   }
 
+  try {
   // Fetch all matches
   final results = await Future.wait([
     _client
@@ -107,27 +136,51 @@ class PlantService {
     await cache.set(CacheService.searchKey(query), combined);
   }
 
-  return combined.map(_mapPlant).toList();
+  if (combined.isNotEmpty) {
+    return [...customMatches, ...combined.map(_mapPlant)];
+  }
+  } catch (_) {}
+
+  return [...customMatches, ...searchLocalCatalog(query)];
 }
 
   Future<Plant> getPlant(String id) async {
-    final res = await _client
-        .from('plants')
-        .select('*, plant_stages(*), plant_calendar(*), plant_varieties(*)')
-        .eq('id', id)
-        .single();
+    if (isCustomVarietyId(id)) {
+      final variety = await _store.customVarietyById(id);
+      if (variety != null) return variety.toPlant();
+    }
 
-    return _mapPlant(res);
+    try {
+      final res = await _client
+          .from('plants')
+          .select('*, plant_stages(*), plant_calendar(*), plant_varieties(*)')
+          .eq('id', id)
+          .single();
+
+      return _mapPlant(res);
+    } catch (_) {
+      final local = localCatalogPlantById(id);
+      if (local != null) return local;
+      rethrow;
+    }
   }
 
   Future<List<Plant>> getFeaturedPlants({required String zone}) async {
-    final res = await _client
-        .from('plants')
-        .select('*, plant_stages(*), plant_calendar(*), plant_varieties(*)')
-        .contains('plant_calendar', [{'zone': zone}])
-        .limit(6);
+    try {
+      final res = await _client
+          .from('plants')
+          .select('*, plant_stages(*), plant_calendar(*), plant_varieties(*)')
+          .contains('plant_calendar', [{'zone': zone}])
+          .limit(6);
 
-    return (res as List).map((p) => _mapPlant(p)).toList();
+      final remote = (res as List).map((p) => _mapPlant(p)).toList();
+      if (remote.isNotEmpty) return remote;
+    } catch (_) {}
+
+    return localCatalogPlants()
+        .where((plant) => plant.calendarByZone.containsKey(zone))
+        .take(6)
+        .toList();
   }
 
   Plant _mapPlant(Map<String, dynamic> p) {

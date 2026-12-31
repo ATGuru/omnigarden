@@ -35,7 +35,7 @@ final authStateProvider = AutoDisposeFutureProvider<AuthState>.internal(
 );
 
 typedef AuthStateRef = AutoDisposeFutureProviderRef<AuthState>;
-String _$authStateNotifierHash() => r'7ce10a6f22c63cfa404134e5e21dc23af9be9bff';
+String _$authStateNotifierHash() => r'd164aedda21593e3bc904be9b51b5e3c55c55130';
 
 /// See also [AuthStateNotifier].
 @ProviderFor(AuthStateNotifier)
