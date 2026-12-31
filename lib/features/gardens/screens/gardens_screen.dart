@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:io';
 
@@ -14,6 +13,7 @@ import '../../../shared/widgets/og_widgets.dart';
 import '../../../shared/utils/storage_service.dart';
 import '../models/garden.dart';
 import '../providers/garden_provider.dart';
+import '../../auth/zip_lookup.dart';
 
 class GardensScreen extends ConsumerStatefulWidget {
   const GardensScreen({super.key});
@@ -495,22 +495,7 @@ class _CreateGardenSheetState extends State<_CreateGardenSheet> {
     }
   }
 
-  Future<Map<String, String>?> _lookupZip(String zip) async {
-    try {
-      final res = await Supabase.instance.client
-          .from('zip_codes')
-          .select('city, state_abbr, zone')
-          .eq('zip', zip)
-          .maybeSingle();
-      if (res == null) return null;
-      return {
-        'zone':     res['zone'] as String,
-        'location': '${res['city']}, ${res['state_abbr']}',
-      };
-    } catch (_) {
-      return null;
-    }
-  }
+  Future<Map<String, String>?> _lookupZip(String zip) => lookupZip(zip);
 
   Future<void> _onZipChanged(String value) async {
     if (value.length == 5) {

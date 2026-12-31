@@ -105,7 +105,10 @@ class _CustomVarietyScreenState extends ConsumerState<CustomVarietyScreen> {
     ref.invalidate(plantSearchResultsProvider);
     if (!mounted) return;
     setState(() => _saving = false);
-    context.go('/plant/$id');
+    if (context.canPop()) {
+      context.pop();
+    }
+    context.push('/plant/$id');
   }
 
   @override

@@ -14,6 +14,19 @@ final _client = Supabase.instance.client;
 
 bool _useLocalGardenStore() => _client.auth.currentUser == null;
 
+List<Map<String, dynamic>> _localPlantRecords(List<Map<String, dynamic>> rows) {
+  return rows
+      .map((row) => {
+            'id': row['id'],
+            'plant_id': row['plantId'] ?? row['plant_id'],
+            'status': row['status'],
+            'planted_date': row['plantedDate'] ?? row['planted_date'],
+            'custom_name': row['customName'] ?? row['custom_name'],
+            'plants': row['plants'],
+          })
+      .toList();
+}
+
 // ── Gardens ───────────────────────────────────────────────
 
 @riverpod
@@ -281,7 +294,7 @@ Future<List<Map<String, dynamic>>> gardenPlantRecords(
 ) async {
   final store = ref.read(localGardenStoreProvider);
   if (_useLocalGardenStore()) {
-    return store.gardenPlants(gardenId);
+    return _localPlantRecords(await store.gardenPlants(gardenId));
   }
 
   try {
@@ -291,17 +304,7 @@ Future<List<Map<String, dynamic>>> gardenPlantRecords(
         .eq('garden_id', gardenId);
     return List<Map<String, dynamic>>.from(res);
   } catch (_) {
-    final local = await store.gardenPlants(gardenId);
-    return local
-        .map((row) => {
-              'id': row['id'],
-              'plant_id': row['plantId'],
-              'status': row['status'],
-              'planted_date': row['plantedDate'],
-              'custom_name': row['customName'],
-              'plants': row['plants'],
-            })
-        .toList();
+    return _localPlantRecords(await store.gardenPlants(gardenId));
   }
 }
 
