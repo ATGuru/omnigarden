@@ -43,6 +43,7 @@ void main() {
     expect(prefs.transplant, isTrue);
     expect(prefs.harvest, isTrue);
     expect(prefs.weekly, isTrue);
+    expect(prefs.frost, isTrue);
   });
 
   test('saved switches survive a reload', () async {

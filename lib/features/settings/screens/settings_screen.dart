@@ -14,6 +14,7 @@ import '../../auth/providers/auth_provider.dart';
 import '../../../shared/utils/garden_scheduler.dart';
 import '../../../shared/utils/notification_service.dart';
 import '../notification_preferences.dart';
+import '../../pro/pro_features.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -77,7 +78,7 @@ class SettingsScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
-                'Gardens, plants, journal notes, tasks, custom varieties, frost dates, and your area sync to this account. Photos and videos also upload when the phone is online.',
+                'Gardens, plants, journal notes, tasks, custom varieties, frost dates, beds, seeds, past seasons, and your area sync to this account. Photos and videos also upload when the phone is online.',
                 style: AppTypography.bodyS(color: AppColors.warmGray),
               ),
             ),
@@ -142,12 +143,52 @@ class SettingsScreen extends ConsumerWidget {
           const NotificationSettingsSection(),
           const SizedBox(height: 24),
 
+          // ── Pro ───────────────────────────────────────────
+          _SectionHeader(label: 'Pro'),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Pro features: bed planner, seed inventory, frost alerts, and past seasons. Pricing is not decided, so this switch stays on for testers. No payment is collected.',
+              style: AppTypography.bodyS(color: AppColors.warmGray),
+            ),
+          ),
+          _ToggleRow(
+            emoji: '⭐',
+            label: 'Pro features enabled',
+            value: ref.watch(proFeaturesEnabledProvider),
+            onChanged: (value) async {
+              await ref.read(proFeaturesEnabledProvider.notifier).setEnabled(value);
+              await _syncRemindersFromSettings(ref);
+            },
+          ),
+          if (ref.watch(proFeaturesEnabledProvider)) ...[
+            const SizedBox(height: 8),
+            _ActionRow(
+              emoji: '🛏️',
+              label: 'Bed planner',
+              onTap: () => context.push('/beds'),
+            ),
+            const SizedBox(height: 8),
+            _ActionRow(
+              emoji: '🌰',
+              label: 'Seed inventory',
+              onTap: () => context.push('/seeds'),
+            ),
+            const SizedBox(height: 8),
+            _ActionRow(
+              emoji: '📦',
+              label: 'Past seasons',
+              onTap: () => context.push('/seasons'),
+            ),
+          ],
+          const SizedBox(height: 24),
+
           // ── Backup ────────────────────────────────────────
           _SectionHeader(label: 'Backup'),
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              'Save one file with your gardens, journal photos, tasks, and settings. Restore it later on this phone.',
+              'Save one file with your gardens, journal photos, tasks, beds, seeds, past seasons, and settings. Restore it later on this phone.',
               style: AppTypography.bodyS(color: AppColors.warmGray),
             ),
           ),
@@ -469,9 +510,35 @@ class NotificationSettingsSection extends ConsumerWidget {
             await _syncReminders(ref);
           },
         ),
+        const SizedBox(height: 8),
+        _ToggleRow(
+          emoji: '❄️',
+          label: 'Frost alerts',
+          value: prefs.frost,
+          onChanged: (v) async {
+            await notifier.setFrost(v);
+            await _syncReminders(ref);
+          },
+        ),
       ],
     );
   }
+}
+
+Future<void> _syncRemindersFromSettings(WidgetRef ref) async {
+  try {
+    final notifications = ref.read(notificationServiceProvider);
+    final prefs = await NotificationPreferences.load();
+    await prefs.cancelDisabledReminders(notifications);
+    final auth = ref.read(authStateNotifierProvider).valueOrNull;
+    final userId = auth?.user?.id;
+    final isGuest = auth?.isGuest ?? false;
+    if (userId == null && !isGuest) return;
+    await ref.read(gardenSchedulerProvider).scheduleAll(
+          userId ?? 'guest-local',
+          auth?.zone ?? '',
+        );
+  } catch (_) {}
 }
 
 // ── Settings Methods ────────────────────────────────────────

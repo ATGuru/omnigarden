@@ -84,7 +84,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'This file holds your gardens, plants, journal photos, tasks, and settings.',
+                    'This file holds your gardens, plants, journal photos, tasks, beds, seeds, past seasons, and settings.',
                     style: AppTypography.bodyS(color: AppColors.warmGray),
                   ),
                   const SizedBox(height: 16),

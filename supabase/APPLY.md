@@ -20,6 +20,12 @@ Run this after the first file. It:
 
 Existing photos already use that folder layout, so their stored paths keep working. The app opens them with a signed URL.
 
+## 3. Pro beds, seeds, and past seasons
+
+`supabase/migrations/20261231200000_pro_garden_features.sql`
+
+Run this after the photo migrations. It adds `garden_beds`, `seed_inventory`, and `past_seasons`, with row-level security so each signed-in user can only read and write their own rows. Delete Account also removes those rows.
+
 ## Run them
 
 1. Open the Supabase project **omnigarden** (`lltbcsnhapqmeyuzgmwj`).
@@ -27,6 +33,7 @@ Existing photos already use that folder layout, so their stored paths keep worki
 3. If the first migration is not already applied, paste the full contents of `20261231120000_restore_cloud_accounts.sql` and run it once.
 4. Paste the full contents of `20261231180000_private_journal_photos.sql` and run it once. It is written so a second run does not recreate objects.
 5. If an earlier copy of that photo migration was already applied, also run `20261231190000_delete_account_keeps_storage_api.sql`. That restores Delete Account after Supabase rejected a direct delete of photo rows.
+6. Paste the full contents of `20261231200000_pro_garden_features.sql` and run it once. It is written so a second run does not recreate objects.
 
 Or, from a machine logged into the Supabase CLI:
 
@@ -34,6 +41,7 @@ Or, from a machine logged into the Supabase CLI:
 supabase db query --linked -f supabase/migrations/20261231120000_restore_cloud_accounts.sql
 supabase db query --linked -f supabase/migrations/20261231180000_private_journal_photos.sql
 supabase db query --linked -f supabase/migrations/20261231190000_delete_account_keeps_storage_api.sql
+supabase db query --linked -f supabase/migrations/20261231200000_pro_garden_features.sql
 ```
 
 ## Auth setting to check

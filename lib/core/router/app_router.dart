@@ -32,6 +32,9 @@ import '../../features/gardens/screens/gardens_screen.dart';
 import '../../features/calendar/screens/calendar_screen.dart';
 import '../../features/calendar/screens/weekly_tasks_screen.dart';
 import '../../features/calendar/screens/frost_dates_screen.dart';
+import '../../features/beds/screens/bed_planner_screen.dart';
+import '../../features/seeds/screens/seed_inventory_screen.dart';
+import '../../features/seasons/screens/past_seasons_screen.dart';
 import '../shell/main_shell.dart';
 
 part 'app_router.g.dart';
@@ -63,6 +66,9 @@ abstract final class AppRoutes {
   static const weeklyTasks = '/weekly-tasks';
   static const frostDates = '/frost-dates';
   static const backup = '/backup';
+  static const beds = '/beds';
+  static const seeds = '/seeds';
+  static const seasons = '/seasons';
   static const resetPassword = '/reset-password';
   static String plantDetailPath(String id) => '/plant/$id';
 }
@@ -252,6 +258,24 @@ GoRouter appRouter(AppRouterRef ref) {
       GoRoute(
         path: AppRoutes.backup,
         builder: (_, __) => const BackupScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.beds,
+        builder: (_, __) => const BedPlannerScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.seeds,
+        builder: (_, __) => const SeedInventoryScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.seasons,
+        builder: (_, __) => const PastSeasonsScreen(),
+      ),
+      GoRoute(
+        path: '/season/:id',
+        builder: (_, state) => PastSeasonDetailScreen(
+          seasonId: state.pathParameters['id']!,
+        ),
       ),
     ],
     errorBuilder: (_, state) => _RouterErrorScreen(error: state.error),

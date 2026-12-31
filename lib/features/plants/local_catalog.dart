@@ -499,8 +499,46 @@ Plant plantFromSeed(_CatalogSeed seed) {
     propagationTips: seed.directSow
         ? 'Direct sow after the soil can be worked.'
         : 'Start indoors, then transplant after frost.',
+    spacing: _localSpacing[seed.commonName],
+    frostTolerance: _localFrost[seed.commonName],
   );
 }
+
+const _localSpacing = {
+  'Tomato': '24 in apart, rows 36 in',
+  'Pepper': '18–24 in apart, rows 30 in',
+  'Lettuce': '6–12 in apart, rows 12 in',
+  'Potato': '12 in apart, rows 30 in',
+  'Sweet Corn': '8–12 in apart, rows 30 in',
+  'Pea': '2–3 in apart, rows 18 in',
+  'Strawberry': '12–18 in apart, rows 24 in',
+  'Marigold': '8–10 in apart, rows 12 in',
+  'Sunflower': '12–24 in apart, rows 30 in',
+  'Mint': '18 in apart, rows 24 in',
+  'Cilantro': '6 in apart, rows 12 in',
+  'Blueberry': '4–6 ft apart, rows 8 ft',
+  'Broccoli': '18 in apart, rows 24 in',
+  'Radish': '2–3 in apart, rows 12 in',
+  'Lavender': '18–24 in apart, rows 24 in',
+};
+
+const _localFrost = {
+  'Tomato': 'Frost sensitive; transplant after last frost',
+  'Pepper': 'Very frost sensitive; transplant after soil warms',
+  'Lettuce': 'Frost hardy; spring and fall crop',
+  'Potato': 'Tender foliage; plant after frost danger',
+  'Sweet Corn': 'Frost sensitive; sow after last frost',
+  'Pea': 'Frost tolerant; sow before last frost',
+  'Strawberry': 'Frost hardy once established',
+  'Marigold': 'Frost sensitive',
+  'Sunflower': 'Frost sensitive seedlings',
+  'Mint': 'Frost hardy perennial',
+  'Cilantro': 'Tolerates light frost',
+  'Blueberry': 'Frost hardy perennial',
+  'Broccoli': 'Frost tolerant',
+  'Radish': 'Frost tolerant',
+  'Lavender': 'Frost hardy once established',
+};
 
 List<Plant> localCatalogPlants() => _seeds.map(plantFromSeed).toList();
 

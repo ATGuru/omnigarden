@@ -11,9 +11,11 @@ import '../../features/calendar/garden_task_store.dart';
 import '../../features/gardens/journal_media.dart';
 import '../../features/settings/notification_preferences.dart';
 import 'local_garden_store.dart';
+import 'pro_garden_store.dart';
+import '../../features/pro/pro_features.dart';
 
 const gardenBackupFormat = 'omnigarden-backup';
-const gardenBackupVersion = 1;
+const gardenBackupVersion = 2;
 const gardenBackupFileName = 'omnigarden-garden-backup.zip';
 
 class GardenBackupException implements Exception {
@@ -46,6 +48,7 @@ class GardenBackupService {
         _temporaryDirectory = temporaryDirectory ?? getTemporaryDirectory;
 
   final LocalGardenStore _store;
+  final ProGardenStore _proStore = ProGardenStore();
   final Future<Directory> Function() _documentsDirectory;
   final Future<Directory> Function() _temporaryDirectory;
 
@@ -64,6 +67,9 @@ class GardenBackupService {
     final plants = await _store.allGardenPlantRows();
     final journal = await _store.allJournalRows();
     final varieties = await _store.allVarietyRows();
+    final beds = await _proStore.allBeds();
+    final seeds = await _proStore.allSeedRows();
+    final seasons = await _proStore.allSeasons();
 
     final mediaFiles = <String, Uint8List>{};
     final mediaIndex = <Map<String, dynamic>>[];
@@ -132,6 +138,10 @@ class GardenBackupService {
       'gardenPlants': rewrittenPlants,
       'journalEntries': rewrittenJournal,
       'customVarieties': varieties,
+      'gardenBeds': beds,
+      'seedInventory': seeds,
+      'pastSeasons': seasons,
+      'proFeaturesEnabled': prefs.getBool(proFeaturesEnabledKey) ?? true,
       'completedTaskIds':
           prefs.getStringList(completedGardenTasksKey) ?? <String>[],
       'frostOverrides': {
@@ -146,6 +156,7 @@ class GardenBackupService {
             prefs.getBool(NotificationPreferences.transplantKey) ?? true,
         'harvest': prefs.getBool(NotificationPreferences.harvestKey) ?? true,
         'weekly': prefs.getBool(NotificationPreferences.weeklyKey) ?? true,
+        'frost': prefs.getBool(NotificationPreferences.frostKey) ?? true,
       },
       'themeMode': prefs.getString('theme_mode'),
       'media': mediaIndex,
@@ -360,12 +371,25 @@ class GardenBackupService {
         .map((row) => _rewriteJournal(row, archiveToLocal))
         .toList();
     final varieties = rows('customVarieties');
+    List<Map<String, dynamic>> optionalRows(String key) {
+      final value = snapshot.manifest[key];
+      if (value is! List) return [];
+      return value
+          .whereType<Map>()
+          .map((row) => Map<String, dynamic>.from(row))
+          .toList();
+    }
 
     await _store.replaceAllLocalData(
       gardens: gardens,
       gardenPlants: plants,
       journalEntries: journal,
       customVarieties: varieties,
+    );
+    await _proStore.replaceAll(
+      beds: optionalRows('gardenBeds'),
+      seeds: optionalRows('seedInventory'),
+      seasons: optionalRows('pastSeasons'),
     );
 
     final prefs = await SharedPreferences.getInstance();
@@ -421,6 +445,17 @@ class GardenBackupService {
         NotificationPreferences.weeklyKey,
         reminders['weekly'] != false,
       );
+      await prefs.setBool(
+        NotificationPreferences.frostKey,
+        reminders['frost'] != false,
+      );
+    }
+
+    if (snapshot.manifest.containsKey('proFeaturesEnabled')) {
+      await prefs.setBool(
+        proFeaturesEnabledKey,
+        snapshot.manifest['proFeaturesEnabled'] != false,
+      );
     }
 
     await _writeOptionalString(prefs, 'theme_mode', snapshot.manifest['themeMode']);
@@ -445,6 +480,11 @@ class GardenBackupService {
       transplant: prefs.getBool(NotificationPreferences.transplantKey),
       harvest: prefs.getBool(NotificationPreferences.harvestKey),
       weekly: prefs.getBool(NotificationPreferences.weeklyKey),
+      frost: prefs.getBool(NotificationPreferences.frostKey),
+      proFeaturesEnabled: prefs.getBool(proFeaturesEnabledKey),
+      beds: await _proStore.allBeds(),
+      seeds: await _proStore.allSeedRows(),
+      seasons: await _proStore.allSeasons(),
       themeMode: prefs.getString('theme_mode'),
     );
   }
@@ -455,6 +495,11 @@ class GardenBackupService {
       gardenPlants: previous.gardenPlants,
       journalEntries: previous.journalEntries,
       customVarieties: previous.customVarieties,
+    );
+    await _proStore.replaceAll(
+      beds: previous.beds,
+      seeds: previous.seeds,
+      seasons: previous.seasons,
     );
     final prefs = await SharedPreferences.getInstance();
     await _writeOptionalString(prefs, 'user_zip', previous.zip);
@@ -495,6 +540,16 @@ class GardenBackupService {
       prefs,
       NotificationPreferences.weeklyKey,
       previous.weekly,
+    );
+    await _writeOptionalBool(
+      prefs,
+      NotificationPreferences.frostKey,
+      previous.frost,
+    );
+    await _writeOptionalBool(
+      prefs,
+      proFeaturesEnabledKey,
+      previous.proFeaturesEnabled,
     );
     await _writeOptionalString(prefs, 'theme_mode', previous.themeMode);
   }
@@ -594,6 +649,11 @@ class _CapturedGardenState {
     required this.transplant,
     required this.harvest,
     required this.weekly,
+    required this.frost,
+    required this.proFeaturesEnabled,
+    required this.beds,
+    required this.seeds,
+    required this.seasons,
     required this.themeMode,
   });
 
@@ -613,5 +673,10 @@ class _CapturedGardenState {
   final bool? transplant;
   final bool? harvest;
   final bool? weekly;
+  final bool? frost;
+  final bool? proFeaturesEnabled;
+  final List<Map<String, dynamic>> beds;
+  final List<Map<String, dynamic>> seeds;
+  final List<Map<String, dynamic>> seasons;
   final String? themeMode;
 }
