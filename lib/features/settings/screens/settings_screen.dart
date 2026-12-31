@@ -14,7 +14,6 @@ import '../../auth/providers/auth_provider.dart';
 import '../../../shared/utils/garden_scheduler.dart';
 import '../../../shared/utils/notification_service.dart';
 import '../notification_preferences.dart';
-import '../utils/export_service.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -25,7 +24,8 @@ class SettingsScreen extends ConsumerWidget {
     final authAsync = ref.watch(authStateNotifierProvider);
     final location  = authAsync.value?.location ?? 'your area';
     final zip       = authAsync.value?.zip ?? '—';
-    final email     = authAsync.value?.user?.email ?? 'Guest';
+    final email     = authAsync.value?.user?.email ?? 'This phone';
+    const cloudOn   = AppConstants.cloudAccountEnabled;
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.soil : AppColors.parchment,
@@ -34,13 +34,28 @@ class SettingsScreen extends ConsumerWidget {
         leading: BackButton(color: AppColors.cream),
         title: Text('Settings', style: AppTypography.displayM(color: AppColors.cream)),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+      body: SafeArea(
+        child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
         children: [
 
           // ── Account ───────────────────────────────────────
           _SectionHeader(label: 'Account'),
-          _ActionRow(emoji: '👤', label: 'Signed in as', value: email),
+          _ActionRow(
+            emoji: '👤',
+            label: cloudOn ? 'Signed in as' : 'Garden saved on',
+            value: cloudOn ? email : 'This phone',
+          ),
+          if (!cloudOn) ...[
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(
+                AppConstants.cloudAccountUnavailableMessage,
+                style: AppTypography.bodyS(color: AppColors.warmGray),
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           _InfoRow(emoji: '📍', label: 'Location', value: location),
           const SizedBox(height: 8),
@@ -63,18 +78,20 @@ class SettingsScreen extends ConsumerWidget {
             label: 'This week’s tasks',
             onTap: () => context.push('/weekly-tasks'),
           ),
-          const SizedBox(height: 8),
-          _ActionRow(
-            emoji: '🔑',
-            label: 'Change Password',
-            onTap: () => _showChangePassword(context),
-          ),
-          const SizedBox(height: 8),
-          _ActionRow(
-            emoji: '📧',
-            label: 'Change Email',
-            onTap: () => _showChangeEmail(context),
-          ),
+          if (cloudOn) ...[
+            const SizedBox(height: 8),
+            _ActionRow(
+              emoji: '🔑',
+              label: 'Change Password',
+              onTap: () => _showChangePassword(context),
+            ),
+            const SizedBox(height: 8),
+            _ActionRow(
+              emoji: '📧',
+              label: 'Change Email',
+              onTap: () => _showChangeEmail(context),
+            ),
+          ],
           const SizedBox(height: 24),
 
           // ── Appearance ────────────────────────────────────
@@ -99,14 +116,30 @@ class SettingsScreen extends ConsumerWidget {
           const NotificationSettingsSection(),
           const SizedBox(height: 24),
 
-          // ── Export ────────────────────────────────────────
-          _SectionHeader(label: 'Export'),
+          // ── Backup ────────────────────────────────────────
+          _SectionHeader(label: 'Backup'),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Save one file with your gardens, journal photos, tasks, and settings. Restore it later on this phone.',
+              style: AppTypography.bodyS(color: AppColors.warmGray),
+            ),
+          ),
           _ActionRow(
-            emoji: '📦',
-            label: 'Export All Data',
-            onTap: () => ExportService().exportAllData(),
+            emoji: '💾',
+            label: 'Back up my garden',
+            onTap: () => context.push('/backup'),
           ),
           const SizedBox(height: 8),
+          _ActionRow(
+            emoji: '📥',
+            label: 'Restore from backup',
+            onTap: () => context.push('/backup'),
+          ),
+          const SizedBox(height: 24),
+
+          // ── Export ────────────────────────────────────────
+          _SectionHeader(label: 'Export'),
           _ActionRow(
             emoji: '🗺️',
             label: 'Export Garden Plans as PDF',
@@ -186,50 +219,57 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
 
-          // ── Session ───────────────────────────────────────
-          _SectionHeader(label: 'Session'),
-          GestureDetector(
-            onTap: () => _confirmSignOut(context, ref),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              decoration: BoxDecoration(
-                color: AppColors.rust.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-                border: Border.all(color: AppColors.rust.withOpacity(0.3)),
-              ),
-              child: Row(
-                children: [
-                  const Text('🚪', style: TextStyle(fontSize: 20)),
-                  const SizedBox(width: 12),
-                  Text('Sign Out', style: AppTypography.labelM(color: AppColors.rust)),
-                ],
+          if (cloudOn) ...[
+            // ── Session ───────────────────────────────────────
+            _SectionHeader(label: 'Session'),
+            GestureDetector(
+              onTap: () => _confirmSignOut(context, ref),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                decoration: BoxDecoration(
+                  color: AppColors.rust.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                  border: Border.all(color: AppColors.rust.withOpacity(0.3)),
+                ),
+                child: Row(
+                  children: [
+                    const Text('🚪', style: TextStyle(fontSize: 20)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text('Sign Out', style: AppTypography.labelM(color: AppColors.rust)),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 24),
+            const SizedBox(height: 24),
 
-          // ── Danger Zone ───────────────────────────────────
-          _SectionHeader(label: 'Danger Zone'),
-          GestureDetector(
-            onTap: () => _confirmDeleteAccount(context, ref),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              decoration: BoxDecoration(
-                color: AppColors.rust.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-                border: Border.all(color: AppColors.rust.withOpacity(0.3)),
-              ),
-              child: Row(
-                children: [
-                  const Text('🗑️', style: TextStyle(fontSize: 20)),
-                  const SizedBox(width: 12),
-                  Text('Delete Account', style: AppTypography.labelM(color: AppColors.rust)),
-                ],
+            // ── Danger Zone ───────────────────────────────────
+            _SectionHeader(label: 'Danger Zone'),
+            GestureDetector(
+              onTap: () => _confirmDeleteAccount(context, ref),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                decoration: BoxDecoration(
+                  color: AppColors.rust.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                  border: Border.all(color: AppColors.rust.withOpacity(0.3)),
+                ),
+                child: Row(
+                  children: [
+                    const Text('🗑️', style: TextStyle(fontSize: 20)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text('Delete Account', style: AppTypography.labelM(color: AppColors.rust)),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
+          ],
           const SizedBox(height: 80),
         ],
+        ),
       ),
     );
   }
@@ -566,12 +606,17 @@ class _InfoRow extends StatelessWidget {
         children: [
           Text(emoji, style: const TextStyle(fontSize: 18)),
           const SizedBox(width: 12),
-          Text(label, style: AppTypography.bodyS(color: AppColors.warmGray)),
-          const Spacer(),
-          Text(
-            value,
-            style: AppTypography.labelM(
-              color: isDark ? AppColors.cream : AppColors.ink,
+          Expanded(
+            child: Text(label, style: AppTypography.bodyS(color: AppColors.warmGray)),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: AppTypography.labelM(
+                color: isDark ? AppColors.cream : AppColors.ink,
+              ),
             ),
           ),
         ],
@@ -610,14 +655,20 @@ class _ActionRow extends StatelessWidget {
           children: [
             Text(emoji, style: const TextStyle(fontSize: 18)),
             const SizedBox(width: 12),
-            Text(label,
-                style: AppTypography.labelM(
-                  color: isDark ? AppColors.cream : AppColors.ink,
-                )),
-            const Spacer(),
-            if (value != null)
-              Text(value!,
-                  style: AppTypography.bodyS(color: AppColors.warmGray)),
+            Expanded(
+              child: Text(label,
+                  style: AppTypography.labelM(
+                    color: isDark ? AppColors.cream : AppColors.ink,
+                  )),
+            ),
+            if (value != null) ...[
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(value!,
+                    textAlign: TextAlign.end,
+                    style: AppTypography.bodyS(color: AppColors.warmGray)),
+              ),
+            ],
             const Icon(Icons.chevron_right, color: AppColors.warmGray, size: 18),
           ],
         ),

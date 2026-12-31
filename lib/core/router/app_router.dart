@@ -18,6 +18,7 @@ import '../../features/settings/screens/sources_screen.dart';
 import '../../features/settings/screens/guide_screen.dart';
 import '../../features/settings/screens/settings_screen.dart';
 import '../../features/settings/screens/export_plans_screen.dart';
+import '../../features/settings/screens/backup_screen.dart';
 import '../../features/settings/screens/export_calendar_screen.dart';
 import '../../features/auth/screens/reset_password_screen.dart';
 import '../../features/auth/screens/sign_in_screen.dart';
@@ -61,6 +62,7 @@ abstract final class AppRoutes {
   static const exportCalendar = '/export-calendar';
   static const weeklyTasks = '/weekly-tasks';
   static const frostDates = '/frost-dates';
+  static const backup = '/backup';
   static const resetPassword = '/reset-password';
   static String plantDetailPath(String id) => '/plant/$id';
 }
@@ -234,6 +236,10 @@ GoRouter appRouter(AppRouterRef ref) {
       GoRoute(
         path: AppRoutes.frostDates,
         builder: (_, __) => const FrostDatesScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.backup,
+        builder: (_, __) => const BackupScreen(),
       ),
     ],
     errorBuilder: (_, state) => _RouterErrorScreen(error: state.error),

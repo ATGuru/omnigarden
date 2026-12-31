@@ -25,6 +25,14 @@ abstract final class AppConstants {
   /// Span of [frostDates], from the first key through the last.
   static const zoneCoverageLabel = 'US Zones 3a–9b';
 
+  /// Online accounts and cloud sync. The Supabase project is paused, so this
+  /// stays off until sign-in is restored. Flip to true to show the existing
+  /// sign-in, sign-up, password, and cloud-account screens again.
+  static const cloudAccountEnabled = false;
+
+  static const cloudAccountUnavailableMessage =
+      'Online accounts are unavailable for now. Your garden stays on this phone. Use Back up my garden in Settings to keep a copy you can restore later.';
+
   // ── Phase 1 hard-coded frost dates by zone ──────────────
   // Format: zone -> { lastFrost (spring), firstFrost (fall) }
   static const Map<String, Map<String, String>> frostDates = {

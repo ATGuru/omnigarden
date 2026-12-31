@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 import 'dart:async';
 
 import '../models/app_user.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../shared/utils/supabase_service.dart';
 import '../../../shared/utils/garden_scheduler.dart';
 import '../../../shared/utils/local_garden_store.dart';
@@ -123,6 +124,13 @@ class AuthStateNotifier extends _$AuthStateNotifier {
   }
 
   Future<void> signUp({required String email, required String password}) async {
+  if (!AppConstants.cloudAccountEnabled) {
+    state = AsyncError(
+      Exception(AppConstants.cloudAccountUnavailableMessage),
+      StackTrace.current,
+    );
+    return;
+  }
   try {
     final user = await ref.read(authServiceProvider).signUp(
       email: email, password: password,
@@ -135,6 +143,13 @@ class AuthStateNotifier extends _$AuthStateNotifier {
 }
 
   Future<void> signIn({required String email, required String password}) async {
+  if (!AppConstants.cloudAccountEnabled) {
+    state = AsyncError(
+      Exception(AppConstants.cloudAccountUnavailableMessage),
+      StackTrace.current,
+    );
+    return;
+  }
   // NOTIFIER SIGNIN START: email=$email
   try {
     final user = await ref.read(authServiceProvider).signIn(

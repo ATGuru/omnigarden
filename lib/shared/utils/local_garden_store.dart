@@ -8,11 +8,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/gardens/models/garden.dart';
 import '../../features/plants/custom_variety.dart';
 
-const _gardensKey = 'local_gardens';
-const _gardenPlantsKey = 'local_garden_plants';
-const _journalKey = 'local_journal_entries';
-const _varietiesKey = 'local_custom_varieties';
+const localGardensKey = 'local_gardens';
+const localGardenPlantsKey = 'local_garden_plants';
+const localJournalKey = 'local_journal_entries';
+const localVarietiesKey = 'local_custom_varieties';
 const guestUserId = 'guest-local';
+
+const _gardensKey = localGardensKey;
+const _gardenPlantsKey = localGardenPlantsKey;
+const _journalKey = localJournalKey;
+const _varietiesKey = localVarietiesKey;
 
 final localGardenStoreProvider = Provider<LocalGardenStore>((ref) {
   return LocalGardenStore();
@@ -270,6 +275,28 @@ class LocalGardenStore {
     final dest = File('${dir.path}/${newId()}.$ext');
     await file.copy(dest.path);
     return dest.path;
+  }
+
+  Future<List<Map<String, dynamic>>> allGardenRows() => _readList(_gardensKey);
+
+  Future<List<Map<String, dynamic>>> allGardenPlantRows() =>
+      _readList(_gardenPlantsKey);
+
+  Future<List<Map<String, dynamic>>> allJournalRows() => _readList(_journalKey);
+
+  Future<List<Map<String, dynamic>>> allVarietyRows() =>
+      _readList(_varietiesKey);
+
+  Future<void> replaceAllLocalData({
+    required List<Map<String, dynamic>> gardens,
+    required List<Map<String, dynamic>> gardenPlants,
+    required List<Map<String, dynamic>> journalEntries,
+    required List<Map<String, dynamic>> customVarieties,
+  }) async {
+    await _writeList(_gardensKey, gardens);
+    await _writeList(_gardenPlantsKey, gardenPlants);
+    await _writeList(_journalKey, journalEntries);
+    await _writeList(_varietiesKey, customVarieties);
   }
 }
 

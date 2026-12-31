@@ -49,6 +49,8 @@ dependencies:
   printing: ^5.13.1
   share_plus: ^10.0.0
   url_launcher: ^6.3.0
+  archive: ^4.0.0
+  file_picker: ^8.1.7
 
   # Notifications
   flutter_local_notifications: ^17.2.2

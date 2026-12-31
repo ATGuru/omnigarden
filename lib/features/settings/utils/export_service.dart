@@ -10,7 +10,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class ExportService {
   final _client = Supabase.instance.client;
 
-  // ── Full Data Export (JSON) ──────────────────────────
+  // Kept so older signed-in builds can still share a JSON dump.
+  // Settings now uses the local garden backup instead of this export.
   Future<void> exportAllData() async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return;
