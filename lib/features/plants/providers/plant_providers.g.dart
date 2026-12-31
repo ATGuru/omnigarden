@@ -202,7 +202,7 @@ class _PlantProviderElement extends AutoDisposeFutureProviderElement<Plant>
   String get id => (origin as PlantProvider).id;
 }
 
-String _$featuredPlantsHash() => r'd56bdb2bde111cf8660f170e58533760e508613a';
+String _$featuredPlantsHash() => r'a7874b86eba71d1ba28e5df11924bc635aef1998';
 
 /// See also [featuredPlants].
 @ProviderFor(featuredPlants)

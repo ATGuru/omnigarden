@@ -75,13 +75,18 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   Widget build(BuildContext context) {
     final plantsAsync = ref.watch(userCalendarPlantsProvider);
     final authState = ref.watch(authStateNotifierProvider).value;
-    final frost = ref.watch(frostDatesProvider).value ??
-        defaultFrostDatesForZone(authState?.zone ?? 'Zone 6a');
-    final userZone = authState?.zone ?? 'Zone 6a';
-    final viewZone = _viewZone ?? userZone;
-    final locationText = viewZone == userZone
-        ? (authState?.location ?? userZone)
-        : viewZone;
+    final userZone = authState?.zone;
+    final hasArea = userZone != null && userZone.isNotEmpty;
+    final frost = hasArea
+        ? (ref.watch(frostDatesProvider).value ??
+            defaultFrostDatesForZone(userZone))
+        : null;
+    final viewZone = _viewZone ?? userZone ?? '';
+    final locationText = !hasArea
+        ? 'No area set'
+        : (viewZone == userZone
+            ? (authState?.location ?? userZone)
+            : viewZone);
     final currentMonth = DateTime.now().month;
 
     return Scaffold(
@@ -118,9 +123,18 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   ZoneBadge(zone: locationText),
                   const SizedBox(height: 8),
                   Text(
-                    'Last frost ${frost.last} · First frost ${frost.first}',
+                    frost == null
+                        ? 'No area is set. Set your ZIP or zone to see planting dates.'
+                        : 'Last frost ${frost.last} · First frost ${frost.first}',
                     style: AppTypography.bodyS(),
                   ),
+                  if (frost == null) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      onPressed: () => context.push('/zip-entry'),
+                      child: const Text('Set your area'),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
@@ -151,7 +165,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 children: [
-                  for (final zone in browseZonesFor(userZone))
+                  for (final zone in browseZonesFor(userZone ?? ''))
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
@@ -277,8 +291,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                 itemBuilder: (_, i) => _CalendarRow(
                                   plant: plants[i],
                                   zone: viewZone,
-                                  userZone: userZone,
-                                  frost: frost,
+                                  userZone: userZone ?? '',
+                                  frost: frost ??
+                                      defaultFrostDatesForZone(userZone ?? ''),
                                   currentMonth: currentMonth,
                                   months: _months,
                                   fullMonths: _fullMonths,

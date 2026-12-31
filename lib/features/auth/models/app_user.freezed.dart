@@ -302,6 +302,7 @@ mixin _$AuthState {
   String? get zip => throw _privateConstructorUsedError;
   String? get zone => throw _privateConstructorUsedError;
   String? get location => throw _privateConstructorUsedError;
+  bool get areaSkipped => throw _privateConstructorUsedError;
 
   @JsonKey(ignore: true)
   $AuthStateCopyWith<AuthState> get copyWith =>
@@ -318,7 +319,8 @@ abstract class $AuthStateCopyWith<$Res> {
       bool isGuest,
       String? zip,
       String? zone,
-      String? location});
+      String? location,
+      bool areaSkipped});
 
   $AppUserCopyWith<$Res>? get user;
 }
@@ -341,6 +343,7 @@ class _$AuthStateCopyWithImpl<$Res, $Val extends AuthState>
     Object? zip = freezed,
     Object? zone = freezed,
     Object? location = freezed,
+    Object? areaSkipped = null,
   }) {
     return _then(_value.copyWith(
       user: freezed == user
@@ -363,6 +366,10 @@ class _$AuthStateCopyWithImpl<$Res, $Val extends AuthState>
           ? _value.location
           : location // ignore: cast_nullable_to_non_nullable
               as String?,
+      areaSkipped: null == areaSkipped
+          ? _value.areaSkipped
+          : areaSkipped // ignore: cast_nullable_to_non_nullable
+              as bool,
     ) as $Val);
   }
 
@@ -392,7 +399,8 @@ abstract class _$$AuthStateImplCopyWith<$Res>
       bool isGuest,
       String? zip,
       String? zone,
-      String? location});
+      String? location,
+      bool areaSkipped});
 
   @override
   $AppUserCopyWith<$Res>? get user;
@@ -414,6 +422,7 @@ class __$$AuthStateImplCopyWithImpl<$Res>
     Object? zip = freezed,
     Object? zone = freezed,
     Object? location = freezed,
+    Object? areaSkipped = null,
   }) {
     return _then(_$AuthStateImpl(
       user: freezed == user
@@ -436,6 +445,10 @@ class __$$AuthStateImplCopyWithImpl<$Res>
           ? _value.location
           : location // ignore: cast_nullable_to_non_nullable
               as String?,
+      areaSkipped: null == areaSkipped
+          ? _value.areaSkipped
+          : areaSkipped // ignore: cast_nullable_to_non_nullable
+              as bool,
     ));
   }
 }
@@ -444,7 +457,12 @@ class __$$AuthStateImplCopyWithImpl<$Res>
 
 class _$AuthStateImpl extends _AuthState {
   const _$AuthStateImpl(
-      {this.user, this.isGuest = false, this.zip, this.zone, this.location})
+      {this.user,
+      this.isGuest = false,
+      this.zip,
+      this.zone,
+      this.location,
+      this.areaSkipped = false})
       : super._();
 
   @override
@@ -458,10 +476,13 @@ class _$AuthStateImpl extends _AuthState {
   final String? zone;
   @override
   final String? location;
+  @override
+  @JsonKey()
+  final bool areaSkipped;
 
   @override
   String toString() {
-    return 'AuthState(user: $user, isGuest: $isGuest, zip: $zip, zone: $zone, location: $location)';
+    return 'AuthState(user: $user, isGuest: $isGuest, zip: $zip, zone: $zone, location: $location, areaSkipped: $areaSkipped)';
   }
 
   @override
@@ -474,12 +495,14 @@ class _$AuthStateImpl extends _AuthState {
             (identical(other.zip, zip) || other.zip == zip) &&
             (identical(other.zone, zone) || other.zone == zone) &&
             (identical(other.location, location) ||
-                other.location == location));
+                other.location == location) &&
+            (identical(other.areaSkipped, areaSkipped) ||
+                other.areaSkipped == areaSkipped));
   }
 
   @override
   int get hashCode =>
-      Object.hash(runtimeType, user, isGuest, zip, zone, location);
+      Object.hash(runtimeType, user, isGuest, zip, zone, location, areaSkipped);
 
   @JsonKey(ignore: true)
   @override
@@ -494,7 +517,8 @@ abstract class _AuthState extends AuthState {
       final bool isGuest,
       final String? zip,
       final String? zone,
-      final String? location}) = _$AuthStateImpl;
+      final String? location,
+      final bool areaSkipped}) = _$AuthStateImpl;
   const _AuthState._() : super._();
 
   @override
@@ -507,6 +531,8 @@ abstract class _AuthState extends AuthState {
   String? get zone;
   @override
   String? get location;
+  @override
+  bool get areaSkipped;
   @override
   @JsonKey(ignore: true)
   _$$AuthStateImplCopyWith<_$AuthStateImpl> get copyWith =>

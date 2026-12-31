@@ -41,10 +41,13 @@ class AuthState with _$AuthState {
     String? zip,
     String? zone,
     String? location,
+    @Default(false) bool areaSkipped,
   }) = _AuthState;
 
   const AuthState._();
 
   bool get isAuthenticated => user != null;
   bool get hasZip => zip != null && zip!.isNotEmpty;
+  bool get hasArea => zone != null && zone!.isNotEmpty;
+  bool get needsAreaSetup => !hasArea && !areaSkipped;
 }

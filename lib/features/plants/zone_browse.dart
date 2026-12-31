@@ -20,7 +20,7 @@ const usdaZones = [
 ];
 
 String normalizeZone(String? zone) {
-  if (zone == null || zone.trim().isEmpty) return 'Zone 6a';
+  if (zone == null || zone.trim().isEmpty) return '';
   final trimmed = zone.trim();
   if (trimmed.toLowerCase().startsWith('zone ')) return trimmed;
   return 'Zone $trimmed';
@@ -40,6 +40,7 @@ List<String> neighboringZones(String zone) {
 /// User zone first, then the neighboring zones.
 List<String> browseZonesFor(String zone) {
   final current = normalizeZone(zone);
+  if (current.isEmpty) return const [];
   return [current, ...neighboringZones(current)];
 }
 
@@ -75,7 +76,7 @@ int? monthFromCalendarDate(String? value) {
   return null;
 }
 
-String? harvestSeasonFor(Plant plant, {String zone = 'Zone 6a'}) {
+String? harvestSeasonFor(Plant plant, {String zone = ''}) {
   final calendar = calendarForZone(plant, zone);
   final month = monthFromCalendarDate(calendar?.harvest);
   if (month == null) return null;

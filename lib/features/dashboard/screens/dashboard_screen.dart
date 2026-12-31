@@ -22,7 +22,7 @@ final _client = Supabase.instance.client;
 // Fetch plants from user's gardens with their garden name and indoor start date
 final startingSoonProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final userId = _client.auth.currentUser?.id;
-  final zone = ref.read(authStateNotifierProvider).value?.zone ?? 'Zone 6a';
+  final zone = ref.read(authStateNotifierProvider).value?.zone;
   final frost = await ref.read(frostDatesProvider.future);
 
   List<Map<String, dynamic>> res = [];
@@ -55,7 +55,7 @@ final startingSoonProvider = FutureProvider<List<Map<String, dynamic>>>((ref) as
     }
   }
 
-  if (res.isEmpty) return [];
+  if (res.isEmpty || zone == null || zone.isEmpty) return [];
 
   // Get unique plant IDs
   final plantIds = res.map((r) => r['plant_id'] as String).toSet().toList();
@@ -130,9 +130,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final authAsync = ref.watch(authStateNotifierProvider);
-    final zone     = authAsync.value?.zone ?? 'Zone 6a';
+    final zone     = authAsync.value?.zone;
     final zip      = authAsync.value?.zip ?? '';
     final location = authAsync.value?.location;
+    final hasArea  = authAsync.value?.hasArea ?? false;
 
     return Scaffold(
       appBar: AppBar(
@@ -157,6 +158,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         child: CustomScrollView(
           slivers: [
           _DashboardHero(zone: zone, zip: zip, location: location),
+          if (!hasArea)
+            const SliverToBoxAdapter(child: _NoAreaBanner()),
           const SliverToBoxAdapter(child: SizedBox(height: 20)),
 
           SliverPadding(
@@ -217,9 +220,35 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 }
 
 // ── Hero ──────────────────────────────────────────────────
+class _NoAreaBanner extends StatelessWidget {
+  const _NoAreaBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      child: Material(
+        color: AppColors.terracotta.withOpacity(0.15),
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: () => context.push('/zip-entry'),
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Text(
+              'No area is set. Tap here to use your location, enter a ZIP code, or choose a zone. Planting dates stay blank until then.',
+              style: AppTypography.bodyS(color: AppColors.cream),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _DashboardHero extends ConsumerWidget {
   const _DashboardHero({required this.zone, required this.zip, required this.location});
-  final String zone;
+  final String? zone;
   final String zip;
   final String? location;
 
@@ -242,12 +271,13 @@ class _DashboardHero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authAsync = ref.watch(authStateNotifierProvider);
-    final zone     = authAsync.value?.zone ?? 'Zone 6a';
+    final zone     = authAsync.value?.zone;
     final location = authAsync.value?.location;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final tip = _getSeasonalTip(location);
-    final frostDates = ref.watch(frostDatesProvider).value ??
-        defaultFrostDatesForZone(zone);
+    final frostDates = (zone == null || zone.isEmpty)
+        ? null
+        : (ref.watch(frostDatesProvider).value ?? defaultFrostDatesForZone(zone));
     final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
 
     return SliverAppBar(
@@ -286,7 +316,7 @@ class _DashboardHero extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          ZoneBadge(zone: location ?? zone),
+                          ZoneBadge(zone: location ?? zone ?? 'No area set'),
                           const SizedBox(height: 12),
                           Text(
                             tip['headline']!,
@@ -300,10 +330,16 @@ class _DashboardHero extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          FrostChip(
-                            label: 'Last frost',
-                            date: frostDates.last,
-                          ),
+                          if (frostDates != null)
+                            FrostChip(
+                              label: 'Last frost',
+                              date: frostDates.last,
+                            )
+                          else
+                            Text(
+                              'Set your area to see frost dates.',
+                              style: AppTypography.bodyS(color: AppColors.cream),
+                            ),
                         ],
                       ),
                     ),

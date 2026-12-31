@@ -225,10 +225,11 @@ class _AuthPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Spacer(flex: 2),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+          const SizedBox(height: 36),
 
           const Center(
             child: Text('🌿', style: TextStyle(fontSize: 80)),
@@ -241,64 +242,76 @@ class _AuthPage extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'Create a free account to save your gardens, journal entries, and planting calendars across devices.',
+            AppConstants.cloudAccountEnabled
+                ? 'Create a free account to save your gardens, journal entries, and planting calendars across devices.'
+                : AppConstants.cloudAccountUnavailableMessage,
             style: AppTypography.bodyM(
               color: AppColors.cream.withOpacity(0.65),
             ),
           ),
 
-          const Spacer(flex: 2),
+          const SizedBox(height: 28),
 
-          OGButton(
-            label: 'Create Account',
-            icon: '✉',
-            onPressed: () => context.push(AppRoutes.signUp),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(double.infinity, 50),
-              side: BorderSide(color: AppColors.cream.withOpacity(0.3)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+          if (AppConstants.cloudAccountEnabled) ...[
+            OGButton(
+              label: 'Create Account',
+              icon: '✉',
+              onPressed: () => context.push(AppRoutes.signUp),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 50),
+                side: BorderSide(color: AppColors.cream.withOpacity(0.3)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                ),
+              ),
+              onPressed: () => context.push(AppRoutes.signIn),
+              child: Text(
+                'Sign In',
+                style: AppTypography.button(color: AppColors.cream),
               ),
             ),
-            onPressed: () => context.push(AppRoutes.signIn),
-            child: Text(
-              'Sign In',
-              style: AppTypography.button(color: AppColors.cream),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(child: Divider(color: Colors.white.withOpacity(0.15))),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Text('or', style: AppTypography.bodyS(color: AppColors.warmGray)),
+                ),
+                Expanded(child: Divider(color: Colors.white.withOpacity(0.15))),
+              ],
             ),
-          ),
-          const SizedBox(height: 20),
+            const SizedBox(height: 16),
+          ] else ...[
+            OGButton(
+              label: 'Continue on this phone',
+              onPressed: guestLoading ? null : onGuest,
+              isLoading: guestLoading,
+            ),
+            const SizedBox(height: 16),
+          ],
 
-          Row(
-            children: [
-              Expanded(child: Divider(color: Colors.white.withOpacity(0.15))),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Text('or', style: AppTypography.bodyS(color: AppColors.warmGray)),
-              ),
-              Expanded(child: Divider(color: Colors.white.withOpacity(0.15))),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          Center(
-            child: guestLoading
-                ? const CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation(AppColors.warmGray),
-                    strokeWidth: 2,
-                  )
-                : TextButton(
-                    onPressed: onGuest,
-                    child: Text(
-                      'Skip for now — Guest mode',
-                      style: AppTypography.bodyS(color: AppColors.warmGray),
+          if (AppConstants.cloudAccountEnabled)
+            Center(
+              child: guestLoading
+                  ? const CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation(AppColors.warmGray),
+                      strokeWidth: 2,
+                    )
+                  : TextButton(
+                      onPressed: onGuest,
+                      child: Text(
+                        'Skip for now — Guest mode',
+                        style: AppTypography.bodyS(color: AppColors.warmGray),
+                      ),
                     ),
-                  ),
-          ),
+            ),
           const SizedBox(height: 32),
-        ],
+          ],
+        ),
       ),
     );
   }

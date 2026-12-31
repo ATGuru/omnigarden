@@ -9,6 +9,8 @@ void main() {
     expect(neighboringZones('Zone 3a'), ['Zone 3b']);
     expect(neighboringZones('Zone 9b'), ['Zone 9a']);
     expect(browseZonesFor('Zone 6a'), ['Zone 6a', 'Zone 5b', 'Zone 6b']);
+    expect(normalizeZone(null), isEmpty);
+    expect(browseZonesFor(''), isEmpty);
   });
 
   test('local catalog plants have calendars for neighboring zones', () {

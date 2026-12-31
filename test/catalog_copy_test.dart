@@ -24,6 +24,9 @@ void main() {
         'omnigarden.app',
         'Play Store',
         'Google Play',
+        'Midwest',
+        'Skip — use default (Zone 6a)',
+        "Skip — use default (Zone 6a)",
       ];
       for (final needle in needles) {
         if (text.contains(needle)) {

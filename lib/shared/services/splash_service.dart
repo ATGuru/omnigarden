@@ -1,10 +1,8 @@
 class SplashService {
   static String getStageImage(DateTime date, String? zone) {
-    // Simple tomato planting calendar for Zone 6a (Northern Indiana)
+    // Approximate tomato growth stages used only for the splash artwork.
     final month = date.month;
     final day = date.day;
-    
-    // Approximate tomato growth stages for Zone 6a
     // Seed: Jan 15 - Mar 15 (indoors)
     // Sprout: Mar 20 - Apr 15 
     // Stem: Apr 20 - May 15

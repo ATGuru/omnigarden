@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -50,12 +51,14 @@ class _FrostDatesScreenState extends ConsumerState<FrostDatesScreen> {
     ref.invalidate(gardenTaskPlantsProvider);
     ref.invalidate(startingSoonProvider);
     final auth = ref.read(authStateNotifierProvider).value;
-    final zone = auth?.zone ?? 'Zone 6a';
+    final zone = auth?.zone;
     final userId = auth?.user?.id ??
         ((auth?.isGuest ?? false) ? 'guest-local' : null);
     if (userId != null) {
       try {
-        await ref.read(gardenSchedulerProvider).scheduleAll(userId, zone);
+        if (zone != null && zone.isNotEmpty) {
+          await ref.read(gardenSchedulerProvider).scheduleAll(userId, zone);
+        }
       } catch (_) {}
     }
   }
@@ -88,7 +91,11 @@ class _FrostDatesScreenState extends ConsumerState<FrostDatesScreen> {
   Future<void> _reset() async {
     setState(() => _saving = true);
     final prefs = await SharedPreferences.getInstance();
-    final zone = prefs.getString('user_zone') ?? 'Zone 6a';
+    final zone = prefs.getString('user_zone');
+    if (zone == null || zone.isEmpty) {
+      setState(() => _saving = false);
+      return;
+    }
     await FrostDatesStore.reset(zone);
     setState(() {
       _pickedLast = null;
@@ -125,6 +132,24 @@ class _FrostDatesScreenState extends ConsumerState<FrostDatesScreen> {
           data: (frost) {
             final lastDate = _pickedLast ?? parseFrostDate(frost.last);
             final firstDate = _pickedFirst ?? parseFrostDate(frost.first);
+            if (frost.zone.isEmpty) {
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+                children: [
+                  Text(
+                    'No area is set. Set your ZIP code or zone before editing frost dates.',
+                    style: AppTypography.bodyM(
+                      color: isDark ? AppColors.cream : AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () => context.push('/zip-entry'),
+                    child: const Text('Set your area'),
+                  ),
+                ],
+              );
+            }
             return ListView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
               children: [

@@ -72,7 +72,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final authAsync = ref.watch(authStateNotifierProvider);
-    final zone = authAsync.value?.zone ?? 'Zone 6a';
+    final zone = authAsync.value?.zone;
     final stageImage = SplashService.getStageImage(DateTime.now(), zone);
     
     return Scaffold(

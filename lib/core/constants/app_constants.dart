@@ -25,6 +25,14 @@ abstract final class AppConstants {
   /// Span of [frostDates], from the first key through the last.
   static const zoneCoverageLabel = 'US Zones 3a–9b';
 
+  /// Online accounts and cloud sync. The Supabase project is paused, so this
+  /// stays off until sign-in is restored. Flip to true to show the existing
+  /// sign-in, sign-up, password, and cloud-account screens again.
+  static const cloudAccountEnabled = false;
+
+  static const cloudAccountUnavailableMessage =
+      'Online accounts are unavailable for now. Your garden stays on this phone. Use Back up my garden in Settings to keep a copy you can restore later.';
+
   // ── Phase 1 hard-coded frost dates by zone ──────────────
   // Format: zone -> { lastFrost (spring), firstFrost (fall) }
   static const Map<String, Map<String, String>> frostDates = {
@@ -34,9 +42,9 @@ abstract final class AppConstants {
     'Zone 4b': {'last': 'May 12', 'first': 'Oct 1'},
     'Zone 5a': {'last': 'May 5',  'first': 'Oct 8'},
     'Zone 5b': {'last': 'Apr 25', 'first': 'Oct 15'},
-    'Zone 6a': {'last': 'Apr 18', 'first': 'Oct 25'}, // Fort Wayne IN
+    'Zone 6a': {'last': 'Apr 18', 'first': 'Oct 25'},
     'Zone 6b': {'last': 'Apr 10', 'first': 'Nov 1'},
-    'Zone 7a': {'last': 'Apr 3',  'first': 'Nov 8'},  // West Plains MO
+    'Zone 7a': {'last': 'Apr 3',  'first': 'Nov 8'},
     'Zone 7b': {'last': 'Mar 28', 'first': 'Nov 15'},
     'Zone 8a': {'last': 'Mar 20', 'first': 'Nov 22'},
     'Zone 8b': {'last': 'Mar 10', 'first': 'Dec 1'},

@@ -53,14 +53,14 @@ class GuideScreen extends ConsumerWidget {
                 children: [
                   const SizedBox(height: 12),
                   Text(
-                    'Your Midwest Gardening Companion',
+                    'Your Gardening Companion',
                     style: AppTypography.bodyM(
                       color: isDark ? AppColors.cream : AppColors.ink,
                     ).copyWith(height: 1.4),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'OmniGarden is a gardening companion built for Midwest growers. It combines a curated ${AppConstants.plantCatalogLabel} plant encyclopedia, planting calendars based on your USDA hardiness zone, a garden journal, and lunar gardening notes.',
+                    'OmniGarden is a gardening companion for US growers. It combines a curated ${AppConstants.plantCatalogLabel} plant encyclopedia, planting calendars based on your ZIP code and USDA hardiness zone, a garden journal, and lunar gardening notes.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                   const SizedBox(height: 12),
@@ -70,7 +70,7 @@ class GuideScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'The app tracks your entire gardening journey from seed to harvest. Plan multiple garden beds, log daily observations with photos, and get lunar phase recommendations for optimal planting times. Every feature is designed to help Midwest gardeners maximize their growing season and harvest success.',
+                    'The app tracks your entire gardening journey from seed to harvest. Plan multiple garden beds, log daily observations with photos, and get lunar phase recommendations for optimal planting times. Every feature is designed to help gardeners match planting times to their own area.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                   const SizedBox(height: 12),
@@ -345,7 +345,9 @@ class GuideScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Sign out is under Session. It logs you out and keeps your cloud data. Delete account, under Danger Zone, removes your gardens, plants, journal entries, and profile data. Fully removing the login itself may still need a note to support, which the app tells you after the delete.',
+                    AppConstants.cloudAccountEnabled
+                        ? 'Sign out is under Session. It logs you out and keeps your cloud data. Delete account, under Danger Zone, removes your gardens, plants, journal entries, and profile data. Fully removing the login itself may still need a note to support, which the app tells you after the delete.'
+                        : 'Online accounts are unavailable for now. Your garden stays on this phone. Open Settings and use Back up my garden to save one file with your gardens, journal photos, tasks, and settings. Restore from backup puts that file back after a reinstall. The app asks before replacing what is already on the phone.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                 ],

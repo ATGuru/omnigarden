@@ -6,7 +6,7 @@ part of 'garden_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$gardensHash() => r'66efc573ded8ec9b0ba2ed5832d98b8ce907efb4';
+String _$gardensHash() => r'7253410e1a833f889a54199b25363fd9d19e1443';
 
 /// See also [gardens].
 @ProviderFor(gardens)
@@ -301,7 +301,7 @@ class _GardenPlantIdsProviderElement
 }
 
 String _$gardenPlantRecordsHash() =>
-    r'cae266b72d22bc64989419a690fbda925c9dabe6';
+    r'6eeb173d1e74e28016fe26a8dde56de4a7002da1';
 
 /// See also [gardenPlantRecords].
 @ProviderFor(gardenPlantRecords)
@@ -435,7 +435,7 @@ class _GardenPlantRecordsProviderElement
   String get gardenId => (origin as GardenPlantRecordsProvider).gardenId;
 }
 
-String _$gardenNotifierHash() => r'3967a8378e87d94095cec5c3e5fc4f49ddb46fbd';
+String _$gardenNotifierHash() => r'2d6796adb9e392c6142775450f531fefc212ec52';
 
 /// See also [GardenNotifier].
 @ProviderFor(GardenNotifier)
@@ -597,7 +597,7 @@ class _JournalNotifierProviderElement
 }
 
 String _$gardenPlantNotifierHash() =>
-    r'44e93725a043b2590d7d3cfb3f39ae1c860038bc';
+    r'b97f5427a3960dd45959fb8556c166ccfd907d14';
 
 abstract class _$GardenPlantNotifier
     extends BuildlessAutoDisposeAsyncNotifier<List<String>> {

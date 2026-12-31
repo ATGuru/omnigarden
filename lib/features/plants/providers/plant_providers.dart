@@ -62,7 +62,7 @@ Future<Plant> plant(PlantRef ref, String id) =>
 // ── Featured / "Start Soon" for dashboard ─────────────────
 @riverpod
 Future<List<Plant>> featuredPlants(FeaturedPlantsRef ref) async {
-  final zone = ref.watch(authStateNotifierProvider).value?.zone ?? 'Zone 6a';
+  final zone = ref.watch(authStateNotifierProvider).value?.zone ?? '';
   return ref.read(plantServiceProvider).getFeaturedPlants(zone: zone);
 }
 

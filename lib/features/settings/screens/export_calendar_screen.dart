@@ -20,7 +20,7 @@ class _ExportCalendarScreenState extends ConsumerState<ExportCalendarScreen> {
     setState(() => _exporting = true);
     try {
       final auth = ref.read(authStateNotifierProvider).value;
-      final zone = auth?.zone ?? 'Zone 6a';
+      final zone = auth?.zone ?? '';
       final location = auth?.location ?? zone;
 
       // Fetch all garden plants with their calendar data

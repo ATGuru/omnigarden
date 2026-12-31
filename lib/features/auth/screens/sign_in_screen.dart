@@ -7,11 +7,13 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/og_widgets.dart';
 import '../providers/auth_provider.dart';
+import 'cloud_account_unavailable_screen.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
@@ -152,6 +154,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!AppConstants.cloudAccountEnabled) {
+      return const CloudAccountUnavailableScreen(title: 'Sign in');
+    }
     final isLoading = ref.watch(authStateNotifierProvider).isLoading;
 
     return Scaffold(
