@@ -125,7 +125,12 @@ class _CustomVarietyScreenState extends ConsumerState<CustomVarietyScreen> {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          20 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           Text(
             _basePlant == null

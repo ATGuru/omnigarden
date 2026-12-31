@@ -42,6 +42,23 @@ void main() {
     expect(saved, hasLength(1));
     expect(searchCustomVarieties(saved, 'snacker').single.commonName, 'Patio Snacker');
     expect(searchCustomVarieties(saved, 'basil'), isEmpty);
+    expect(saved.single.toPlant().calendarByZone['Zone 6a'], isNotNull);
+    expect(
+      saved.single.toPlant().calendarByZone['Zone 6a']!.harvest,
+      isNot('N/A'),
+    );
+  });
+
+  test('a saved freeform variety without dates still gets a harvest window', () {
+    const variety = CustomVariety(
+      id: 'custom:patio',
+      name: 'Patio Snacker',
+      daysToMaturity: 55,
+    );
+    final plant = variety.toPlant();
+    expect(plant.calendarByZone['Zone 6a']?.transplant, isNotNull);
+    expect(plant.calendarByZone['Zone 5b']?.harvest, isNotNull);
+    expect(plant.calendarByZone['Zone 6b']?.harvest, isNotNull);
   });
 
   test('custom varieties appear ahead of catalog plants', () {

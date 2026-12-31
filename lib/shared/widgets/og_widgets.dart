@@ -275,6 +275,7 @@ class OGTextField extends StatelessWidget {
     this.onSubmitted,
     this.autofocus = false,
     this.textInputAction,
+    this.hintMaxLines = 2,
   });
   final TextEditingController controller;
   final String hint;
@@ -285,6 +286,7 @@ class OGTextField extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final bool autofocus;
   final TextInputAction? textInputAction;
+  final int hintMaxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -299,6 +301,7 @@ class OGTextField extends StatelessWidget {
       style: AppTypography.bodyM(color: AppColors.cream),
       decoration: InputDecoration(
         hintText: hint,
+        hintMaxLines: hintMaxLines,
         prefixIcon: prefixEmoji != null
             ? Padding(
                 padding: const EdgeInsets.only(left: 14, right: 8),

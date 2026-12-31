@@ -13,6 +13,7 @@ import '../../../shared/utils/storage_service.dart';
 import '../../../shared/utils/local_garden_store.dart';
 import '../../plants/models/plant.dart';
 import '../../plants/providers/plant_providers.dart';
+import '../garden_display.dart';
 import '../journal_media.dart';
 import '../providers/garden_provider.dart';
 
@@ -196,6 +197,18 @@ class _GardenPlantScreenState extends ConsumerState<GardenPlantScreen> {
   Widget build(BuildContext context) {
     final plantAsync    = ref.watch(plantProvider(widget.plantId));
     final instanceAsync = ref.watch(gardenPlantInstanceProvider(widget.gardenPlantId));
+    final gardensAsync  = ref.watch(gardenNotifierProvider);
+    final gardenName = gardensAsync.maybeWhen(
+      data: (gardens) => gardenDisplayName(
+        gardenId: widget.gardenId,
+        passedName: widget.gardenName,
+        gardens: gardens,
+      ),
+      orElse: () => gardenDisplayName(
+        gardenId: widget.gardenId,
+        passedName: widget.gardenName,
+      ),
+    );
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -231,16 +244,26 @@ class _GardenPlantScreenState extends ConsumerState<GardenPlantScreen> {
           return plantAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => OGErrorState(message: e.toString()),
-            data: (plant) => _buildBody(context, plant, isDark),
+            data: (plant) => _buildBody(context, plant, isDark, gardenName),
           );
         },
       ),
     );
   }
 
-  Widget _buildBody(BuildContext context, Plant plant, bool isDark) {
+  Widget _buildBody(
+    BuildContext context,
+    Plant plant,
+    bool isDark,
+    String gardenName,
+  ) {
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        20 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
 
         // Plant header
@@ -259,7 +282,7 @@ class _GardenPlantScreenState extends ConsumerState<GardenPlantScreen> {
                     ),
                   ),
                   Text(
-                    'in ${widget.gardenName}',
+                    'in $gardenName',
                     style: AppTypography.bodyS(color: AppColors.warmGray),
                   ),
                 ],
@@ -545,7 +568,7 @@ class _PlantJournalTimeline extends ConsumerWidget {
                       ],
                       if (photos.isNotEmpty) ...[
                         const SizedBox(height: 8),
-                        journalMediaImage(photos.first, height: 120),
+                        journalPhotoStrip(photos, height: 120),
                       ],
                     ],
                   ),

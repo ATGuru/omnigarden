@@ -7,6 +7,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/og_widgets.dart';
 import '../../../shared/utils/supabase_service.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../plants/local_catalog.dart';
 import '../../plants/models/plant.dart';
 import '../../plants/zone_browse.dart';
 import '../../../shared/utils/local_garden_store.dart';
@@ -119,7 +120,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               ),
             ),
             SizedBox(
-              height: 36,
+              height: 44,
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -128,8 +129,27 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
-                        label: Text(zone == userZone ? '$zone · mine' : zone),
+                        label: Text(
+                          zone == userZone ? '$zone · mine' : zone,
+                          style: AppTypography.bodyS(
+                            color: viewZone == zone
+                                ? Colors.white
+                                : AppColors.cream,
+                          ),
+                        ),
                         selected: viewZone == zone,
+                        selectedColor: AppColors.terracotta,
+                        backgroundColor: AppColors.surfaceDark,
+                        labelStyle: AppTypography.bodyS(
+                          color: viewZone == zone
+                              ? Colors.white
+                              : AppColors.cream,
+                        ),
+                        side: BorderSide(
+                          color: viewZone == zone
+                              ? AppColors.terracotta
+                              : AppColors.borderDark,
+                        ),
                         onSelected: (_) => setState(() => _viewZone = zone),
                       ),
                     ),
@@ -271,6 +291,7 @@ class _CalendarRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final calendar = calendarForZone(plant, zone);
+    final hasDates = calendarHasDates(calendar);
 
     final indoorMonth     = _monthIndex(calendar?.indoorStart);
     final transplantMonth = _monthIndex(calendar?.transplant);
@@ -306,6 +327,14 @@ class _CalendarRow extends StatelessWidget {
               ),
             ),
 
+            if (!hasDates)
+              Expanded(
+                child: Text(
+                  'No dates set',
+                  style: AppTypography.bodyS(color: AppColors.warmGray),
+                ),
+              )
+            else
             // 12 month cells
             ...List.generate(12, (i) {
               final isIndoor     = indoorMonth == i;
@@ -341,7 +370,32 @@ class _CalendarRow extends StatelessWidget {
   }
 
   void _showDetail(BuildContext context, PlantCalendar? calendar) {
-    if (calendar == null) return;
+    if (!calendarHasDates(calendar)) {
+      showModalBottomSheet(
+        context: context,
+        backgroundColor: AppColors.charcoal,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (_) => Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(plant.commonName, style: AppTypography.displayM()),
+              const SizedBox(height: 12),
+              Text(
+                'No dates set for this plant yet.',
+                style: AppTypography.bodyM(),
+              ),
+            ],
+          ),
+        ),
+      );
+      return;
+    }
+    final dates = calendar!;
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.charcoal,
@@ -362,12 +416,12 @@ class _CalendarRow extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 20),
-            if (calendar.indoorStart != 'N/A')
-              _DetailRow('🌱', 'Start indoors', calendar.indoorStart, AppColors.frost),
+            if (dates.indoorStart != 'N/A')
+              _DetailRow('🌱', 'Start indoors', dates.indoorStart, AppColors.frost),
             const SizedBox(height: 12),
-            _DetailRow('🪴', 'Transplant', calendar.transplant, AppColors.terracotta),
+            _DetailRow('🪴', 'Transplant', dates.transplant, AppColors.terracotta),
             const SizedBox(height: 12),
-            _DetailRow('🌾', 'Harvest', calendar.harvest, AppColors.leaf),
+            _DetailRow('🌾', 'Harvest', dates.harvest, AppColors.leaf),
             const SizedBox(height: 8),
           ],
         ),

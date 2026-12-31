@@ -439,13 +439,16 @@ class _FilterSheetState extends State<_FilterSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.9;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Container(
       decoration: const BoxDecoration(
         color: AppColors.charcoal,
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         children: [
           // Handle
           Container(
@@ -457,9 +460,9 @@ class _FilterSheetState extends State<_FilterSheet> {
             ),
           ),
 
-          Flexible(
+          Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -600,7 +603,12 @@ class _FilterSheetState extends State<_FilterSheet> {
 
           // Apply button
           Padding(
-            padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(context).viewInsets.bottom + 24),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              8,
+              20,
+              MediaQuery.viewInsetsOf(context).bottom + 16,
+            ),
             child: OGButton(
               label: 'Apply Filters',
               onPressed: () {
@@ -610,6 +618,8 @@ class _FilterSheetState extends State<_FilterSheet> {
             ),
           ),
         ],
+      ),
+        ),
       ),
     );
   }

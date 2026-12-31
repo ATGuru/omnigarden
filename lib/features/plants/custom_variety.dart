@@ -1,3 +1,4 @@
+import 'local_catalog.dart';
 import 'models/plant.dart';
 
 const customVarietyPrefix = 'custom:';
@@ -99,6 +100,14 @@ class CustomVariety {
     );
   }
 
+  Map<String, PlantCalendar> resolvedCalendar() {
+    if (calendarByZone.isNotEmpty) return calendarByZone;
+    return calendarsForDaysToHarvest(
+      daysToMaturity: daysToMaturity,
+      category: category,
+    );
+  }
+
   Plant toPlant() {
     return Plant(
       id: id,
@@ -111,7 +120,7 @@ class CustomVariety {
       category: category,
       daysToMaturity: daysToMaturity,
       funFact: notes,
-      calendarByZone: calendarByZone,
+      calendarByZone: resolvedCalendar(),
       varieties: [
         PlantVariety(
           id: id,
@@ -165,7 +174,12 @@ CustomVariety freeformVariety({
     waterNeeds: waterNeeds,
     daysToMaturity: daysToMaturity,
     notes: notes,
-    calendarByZone: calendarByZone,
+    calendarByZone: calendarByZone.isNotEmpty
+        ? calendarByZone
+        : calendarsForDaysToHarvest(
+            daysToMaturity: daysToMaturity,
+            category: category,
+          ),
   );
 }
 

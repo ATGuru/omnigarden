@@ -42,6 +42,18 @@ bool isVideoPath(String url) {
 bool isRemoteMedia(String url) =>
     url.startsWith('http://') || url.startsWith('https://');
 
+int journalImageCacheWidth({double? width, double? height}) {
+  final longest = [
+    if (width != null && width.isFinite) width,
+    if (height != null && height.isFinite) height,
+  ];
+  if (longest.isEmpty) return 1080;
+  final pixels = (longest.reduce((a, b) => a > b ? a : b) * 2).round();
+  if (pixels < 80) return 80;
+  if (pixels > 1080) return 1080;
+  return pixels;
+}
+
 Widget journalMediaImage(
   String url, {
   double? width,
@@ -66,12 +78,18 @@ Widget journalMediaImage(
         child: const Center(child: Text('📷', style: TextStyle(fontSize: 40))),
       );
 
+  // Decode near the on-screen size so journal typing is not blocked by
+  // full-resolution photos on the UI thread.
+  final cacheWidth = journalImageCacheWidth(width: width, height: height);
+
   if (isRemoteMedia(url)) {
     return Image.network(
       url,
       width: width ?? double.infinity,
       height: height,
       fit: fit,
+      cacheWidth: cacheWidth,
+      filterQuality: FilterQuality.medium,
       errorBuilder: (_, __, ___) => fallback(),
     );
   }
@@ -82,6 +100,45 @@ Widget journalMediaImage(
     width: width ?? double.infinity,
     height: height,
     fit: fit,
+    cacheWidth: cacheWidth,
+    filterQuality: FilterQuality.medium,
     errorBuilder: (_, __, ___) => fallback(),
+  );
+}
+
+/// Thumbnail strip used on plant timelines. Shows every photo, plus a count
+/// when more than one photo is attached.
+Widget journalPhotoStrip(
+  List<String> photos, {
+  double height = 88,
+}) {
+  if (photos.isEmpty) return const SizedBox.shrink();
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SizedBox(
+        height: height,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: photos.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (_, i) => ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: journalMediaImage(
+              photos[i],
+              width: height,
+              height: height,
+            ),
+          ),
+        ),
+      ),
+      if (photos.length > 1) ...[
+        const SizedBox(height: 6),
+        Text(
+          '${photos.length} photos',
+          style: const TextStyle(fontSize: 12, color: AppColors.warmGray),
+        ),
+      ],
+    ],
   );
 }

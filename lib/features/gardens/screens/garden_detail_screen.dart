@@ -10,6 +10,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/og_widgets.dart';
 import '../../../shared/utils/storage_service.dart';
 import '../../../shared/utils/local_garden_store.dart';
+import '../garden_display.dart';
 import '../journal_media.dart';
 import '../models/garden.dart';
 import '../providers/garden_provider.dart';
@@ -50,6 +51,15 @@ class _GardenDetailScreenState extends ConsumerState<GardenDetailScreen>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final gardensAsync = ref.watch(gardenNotifierProvider);
+    final gardenName = gardensAsync.maybeWhen(
+      data: (gardens) => gardenDisplayName(
+        gardenId: widget.gardenId,
+        passedName: widget.gardenId,
+        gardens: gardens,
+      ),
+      orElse: () => 'Garden',
+    );
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.soil : AppColors.parchment,
@@ -67,6 +77,8 @@ class _GardenDetailScreenState extends ConsumerState<GardenDetailScreen>
         ],
         bottom: TabBar(
           controller: _tabs,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
           indicatorColor: AppColors.terracotta,
           labelColor: AppColors.cream,
           unselectedLabelColor: AppColors.warmGray,
@@ -100,7 +112,11 @@ class _GardenDetailScreenState extends ConsumerState<GardenDetailScreen>
       body: TabBarView(
         controller: _tabs,
         children: [
-          _PlantsTab(gardenId: widget.gardenId, onRefresh: _refresh),
+          _PlantsTab(
+            gardenId: widget.gardenId,
+            gardenName: gardenName,
+            onRefresh: _refresh,
+          ),
           _JournalTab(
             gardenId: widget.gardenId,
             onAddEntry: _showAddEntrySheet,
@@ -108,7 +124,7 @@ class _GardenDetailScreenState extends ConsumerState<GardenDetailScreen>
           ),
           GardenPlanScreen(
             gardenId: widget.gardenId,
-            gardenName: widget.gardenId,
+            gardenName: gardenName,
           ),
           GardenLunarScreen(gardenId: widget.gardenId),
         ],
@@ -129,8 +145,13 @@ class _GardenDetailScreenState extends ConsumerState<GardenDetailScreen>
 // ── Plants Tab ────────────────────────────────────────────
 
 class _PlantsTab extends ConsumerWidget {
-  const _PlantsTab({required this.gardenId, required this.onRefresh});
+  const _PlantsTab({
+    required this.gardenId,
+    required this.gardenName,
+    required this.onRefresh,
+  });
   final String gardenId;
+  final String gardenName;
   final VoidCallback onRefresh;
 
   @override
@@ -178,7 +199,7 @@ class _PlantsTab extends ConsumerWidget {
                       '/garden-plant/${item['id']}',
                       extra: {
                         'plantId': item['plant_id'] as String,
-                        'gardenName': gardenId,
+                        'gardenName': gardenName,
                         'gardenId': gardenId,
                       },
                     ),
@@ -362,30 +383,24 @@ class _JournalTimelineState extends ConsumerState<_JournalTimeline> {
         plantsAsync.maybeWhen(
           data: (plants) {
             if (plants.isEmpty) return const SizedBox.shrink();
-            return SizedBox(
-              height: 40,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: const Text('All plants'),
-                      selected: _plantId == null,
-                      onSelected: (_) => setState(() => _plantId = null),
-                    ),
+                  ChoiceChip(
+                    label: const Text('All plants'),
+                    selected: _plantId == null,
+                    onSelected: (_) => setState(() => _plantId = null),
                   ),
                   ...plants.map((item) {
                     final plant = item['plants'] as Map<String, dynamic>? ?? {};
                     final id = item['plant_id'] as String;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(plant['common_name']?.toString() ?? 'Plant'),
-                        selected: _plantId == id,
-                        onSelected: (_) => setState(() => _plantId = id),
-                      ),
+                    return ChoiceChip(
+                      label: Text(plant['common_name']?.toString() ?? 'Plant'),
+                      selected: _plantId == id,
+                      onSelected: (_) => setState(() => _plantId = id),
                     );
                   }),
                 ],
@@ -458,7 +473,12 @@ class _JournalEntryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (journalPhotoUrls(entry.photoUrl).isNotEmpty)
-            journalMediaImage(journalPhotoUrls(entry.photoUrl).first)
+            journalPhotoUrls(entry.photoUrl).length == 1
+                ? journalMediaImage(journalPhotoUrls(entry.photoUrl).first)
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                    child: journalPhotoStrip(journalPhotoUrls(entry.photoUrl), height: 120),
+                  )
           else
             Container(
               height: 60,
@@ -845,7 +865,13 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       padding: EdgeInsets.fromLTRB(
-          24, 24, 24, MediaQuery.of(context).viewInsets.bottom + 24),
+        24,
+        24,
+        24,
+        MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom +
+            24,
+      ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -927,6 +953,7 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
               hint: 'Water amount (ml) — optional',
               prefixEmoji: '💧',
               keyboardType: TextInputType.number,
+              hintMaxLines: 3,
             ),
             const SizedBox(height: 12),
             Row(
@@ -937,6 +964,7 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
                     hint: 'Add tag (e.g. aphids, transplant)',
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _addTag(),
+                    hintMaxLines: 3,
                   ),
                 ),
                 const SizedBox(width: 8),

@@ -444,6 +444,45 @@ Map<String, PlantCalendar> calendarsForSeed(_CatalogSeed seed) {
   };
 }
 
+bool _directSowCategory(String category) {
+  final lower = category.toLowerCase();
+  return lower.contains('herb') ||
+      lower.contains('cover') ||
+      lower.contains('root');
+}
+
+/// Planting windows for a custom variety that has no catalog calendar.
+/// Dates follow the same frost offsets as the built-in catalog, using the
+/// variety's days-to-harvest value for the harvest date.
+Map<String, PlantCalendar> calendarsForDaysToHarvest({
+  required int daysToMaturity,
+  String category = 'Vegetables',
+}) {
+  final days = daysToMaturity <= 0 ? 60 : daysToMaturity;
+  final seed = _CatalogSeed(
+    id: 'custom-calendar',
+    commonName: 'Custom',
+    latinName: '',
+    emoji: '🌱',
+    category: category,
+    sunRequirement: 'Full Sun',
+    waterNeeds: 'Medium',
+    matureHeight: 'Varies',
+    daysToMaturity: days,
+    indoorWeeksBeforeFrost: _directSowCategory(category) ? 0 : 6,
+    transplantWeeksAfterFrost: 1,
+    directSow: _directSowCategory(category),
+  );
+  return calendarsForSeed(seed);
+}
+
+bool calendarHasDates(PlantCalendar? calendar) {
+  if (calendar == null) return false;
+  return monthFromCalendarDate(calendar.indoorStart) != null ||
+      monthFromCalendarDate(calendar.transplant) != null ||
+      monthFromCalendarDate(calendar.harvest) != null;
+}
+
 Plant plantFromSeed(_CatalogSeed seed) {
   return Plant(
     id: seed.id,

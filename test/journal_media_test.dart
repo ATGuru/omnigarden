@@ -19,6 +19,12 @@ void main() {
     expect(journalPhotoUrls(null), isEmpty);
   });
 
+  test('timeline photo cache stays near the displayed size', () {
+    expect(journalImageCacheWidth(width: 80, height: 80), 160);
+    expect(journalImageCacheWidth(), 1080);
+    expect(journalPhotoUrls(encodeJournalPhotos(['a.jpg', 'b.jpg', 'c.jpg'])), hasLength(3));
+  });
+
   test('journal timeline keeps one plant in date order', () {
     final entries = [
       JournalEntry(
