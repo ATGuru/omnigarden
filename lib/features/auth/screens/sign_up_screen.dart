@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/og_widgets.dart';
+import '../../../shared/utils/cloud_errors.dart';
 import '../providers/auth_provider.dart';
 import 'cloud_account_unavailable_screen.dart';
 
@@ -78,7 +79,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         password: _passwordCtrl.text,
       );
     } catch (e) {
-      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      setState(() => _error = friendlyCloudError(e, fallback: 'Could not create the account. Try again.'));
       _generateCaptcha(); // Reset captcha on failed sign up
     }
   }

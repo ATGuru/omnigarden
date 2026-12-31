@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../features/gardens/providers/garden_provider.dart';
+import '../../../shared/utils/local_garden_store.dart';
 import '../utils/export_service.dart';
 
 class ExportPlansScreen extends ConsumerWidget {
@@ -43,13 +43,11 @@ class ExportPlansScreen extends ConsumerWidget {
                       icon: const Icon(Icons.picture_as_pdf_rounded, color: AppColors.terracotta),
                       onPressed: () async {
                         try {
-                          final result = await Supabase.instance.client
-                              .from('gardens')
-                              .select('layout_plan, bed_width_ft, bed_length_ft')
-                              .eq('id', garden.id)
-                              .single();
-
-                          final layout = result['layout_plan'] as Map<String, dynamic>? ?? {};
+                          final result = await LocalGardenStore().gardenRow(garden.id) ?? {};
+                          final layoutRaw = result['layoutPlan'] ?? result['layout_plan'];
+                          final layout = layoutRaw is Map
+                              ? Map<String, dynamic>.from(layoutRaw)
+                              : <String, dynamic>{};
                           final emojiGrid = (layout['grid'] as List? ?? [])
                               .map((row) => List<String>.from(row as List))
                               .toList();

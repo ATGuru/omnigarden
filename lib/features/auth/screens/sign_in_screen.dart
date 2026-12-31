@@ -12,6 +12,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/og_widgets.dart';
+import '../../../shared/utils/cloud_errors.dart';
 import '../providers/auth_provider.dart';
 import 'cloud_account_unavailable_screen.dart';
 
@@ -95,7 +96,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         await prefs.remove('remembered_email');
       }
     } catch (e) {
-      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      setState(() => _error = friendlyCloudError(e));
       _generateCaptcha(); // Reset captcha on failed sign in
     }
   }
@@ -141,7 +142,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 );
               } catch (e) {
                 if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Error: $e')),
+                  SnackBar(content: Text(friendlyCloudError(e))),
                 );
               }
             },

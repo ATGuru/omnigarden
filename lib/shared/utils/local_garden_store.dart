@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../features/gardens/models/garden.dart';
 import '../../features/plants/custom_variety.dart';
@@ -47,7 +48,7 @@ class LocalGardenStore {
     await prefs.setString(key, jsonEncode(rows));
   }
 
-  String newId() => DateTime.now().microsecondsSinceEpoch.toString();
+  String newId() => const Uuid().v4();
 
   Future<List<Garden>> gardens() async {
     final rows = await _readList(_gardensKey);
@@ -298,6 +299,127 @@ class LocalGardenStore {
     await _writeList(_journalKey, journalEntries);
     await _writeList(_varietiesKey, customVarieties);
   }
+
+  Future<Map<String, dynamic>?> gardenRow(String gardenId) async {
+    final rows = await _readList(_gardensKey);
+    for (final row in rows) {
+      if (row['id'] == gardenId) return row;
+    }
+    return null;
+  }
+
+  Future<void> updateGardenFields(
+    String gardenId,
+    Map<String, dynamic> fields,
+  ) async {
+    final rows = await _readList(_gardensKey);
+    for (final row in rows) {
+      if (row['id'] == gardenId) {
+        row.addAll(fields);
+      }
+    }
+    await _writeList(_gardensKey, rows);
+  }
+
+  Future<void> markGardenOwner(String userId) async {
+    final rows = await _readList(_gardensKey);
+    for (final row in rows) {
+      row['userId'] = userId;
+    }
+    await _writeList(_gardensKey, rows);
+  }
+
+  Future<void> clearAllLocalGardenData() async {
+    await replaceAllLocalData(
+      gardens: const [],
+      gardenPlants: const [],
+      journalEntries: const [],
+      customVarieties: const [],
+    );
+  }
+}
+
+final _uuidPattern = RegExp(
+  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+);
+
+bool isUuid(String? value) =>
+    value != null && _uuidPattern.hasMatch(value);
+
+/// Cloud garden rows use UUID ids. Older guest rows used timestamps.
+/// Rewrite those ids, and every plant, journal, and task reference, before sync.
+Future<void> remapLocalIdsForCloud(LocalGardenStore store) async {
+  final gardens = await store.allGardenRows();
+  final plants = await store.allGardenPlantRows();
+  final journal = await store.allJournalRows();
+  final varieties = await store.allVarietyRows();
+  final idMap = <String, String>{};
+
+  String mapped(String? id) {
+    if (id == null || id.isEmpty) return id ?? '';
+    if (isUuid(id)) return id;
+    return idMap.putIfAbsent(id, () => const Uuid().v4());
+  }
+
+  var changed = false;
+  for (final garden in gardens) {
+    final oldId = garden['id'] as String?;
+    final next = mapped(oldId);
+    if (oldId != next) {
+      garden['id'] = next;
+      changed = true;
+    }
+  }
+  for (final plant in plants) {
+    final oldId = plant['id'] as String?;
+    final next = mapped(oldId);
+    if (oldId != next) {
+      plant['id'] = next;
+      changed = true;
+    }
+    final gardenId = plant['gardenId'] as String? ?? plant['garden_id'] as String?;
+    final nextGarden = mapped(gardenId);
+    if (gardenId != nextGarden) {
+      plant['gardenId'] = nextGarden;
+      plant['garden_id'] = nextGarden;
+      changed = true;
+    }
+  }
+  for (final entry in journal) {
+    final oldId = entry['id'] as String?;
+    final next = mapped(oldId);
+    if (oldId != next) {
+      entry['id'] = next;
+      changed = true;
+    }
+    final gardenId = entry['gardenId'] as String?;
+    final nextGarden = mapped(gardenId);
+    if (gardenId != nextGarden) {
+      entry['gardenId'] = nextGarden;
+      changed = true;
+    }
+  }
+
+  if (!changed && idMap.isEmpty) return;
+
+  await store.replaceAllLocalData(
+    gardens: gardens,
+    gardenPlants: plants,
+    journalEntries: journal,
+    customVarieties: varieties,
+  );
+
+  if (idMap.isEmpty) return;
+  final prefs = await SharedPreferences.getInstance();
+  final completed = prefs.getStringList('completed_garden_tasks') ?? <String>[];
+  final rewritten = completed.map((taskId) {
+    var next = taskId;
+    idMap.forEach((oldId, newId) {
+      next = next.replaceAll(oldId, newId);
+    });
+    return next;
+  }).toList();
+  await prefs.setStringList('completed_garden_tasks', rewritten);
 }
 
 List<JournalEntry> journalTimelineForPlant(

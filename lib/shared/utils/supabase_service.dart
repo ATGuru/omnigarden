@@ -24,6 +24,9 @@ class AuthService {
       email: email,
       password: password,
     );
+    if (res.session == null || res.user == null) {
+      throw Exception('Confirm the email we sent, then sign in.');
+    }
     return AppUser(id: res.user!.id, email: email);
   }
 

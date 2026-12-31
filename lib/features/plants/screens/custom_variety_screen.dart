@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../shared/utils/garden_sync.dart';
 import '../../../shared/utils/local_garden_store.dart';
 import '../../../shared/widgets/og_widgets.dart';
 import '../custom_variety.dart';
@@ -100,6 +101,7 @@ class _CustomVarietyScreenState extends ConsumerState<CustomVarietyScreen> {
             daysToMaturity: days,
           );
     await store.saveCustomVariety(variety);
+    await syncGardenAfterLocalChange();
     ref.invalidate(customVarietiesProvider);
     ref.invalidate(catalogPlantsProvider);
     ref.invalidate(plantSearchResultsProvider);

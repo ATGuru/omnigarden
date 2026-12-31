@@ -1,7 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Looks up a ZIP in Supabase, then falls back to a local prefix map so guest
-/// setup still works when the online project is paused.
+/// setup still works offline.
 Future<Map<String, String>?> lookupZip(String zip) async {
   if (zip.length != 5) return null;
   try {

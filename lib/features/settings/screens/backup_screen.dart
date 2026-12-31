@@ -254,7 +254,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Online accounts are unavailable for now. A backup file is the way to keep your garden safe if you change phones or reinstall the app.',
+              'A backup file keeps a copy you control. If you sign in, the garden on this phone also syncs to your account.',
               style: AppTypography.bodyS(color: AppColors.warmGray),
             ),
             const SizedBox(height: 20),

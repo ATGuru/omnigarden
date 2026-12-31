@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/calendar/frost_dates.dart';
 import '../../features/plants/models/plant.dart';
@@ -192,42 +191,17 @@ class GardenScheduler {
       } catch (_) {}
     }
 
-    var loadedRemote = false;
-    if (userId != guestUserId) {
-      try {
-        final client = Supabase.instance.client;
-        final res = await client
-            .from('garden_plants')
-            .select('id, garden_id, plant_id, custom_name, gardens!inner(user_id)')
-            .eq('gardens.user_id', userId);
-        for (final row in res as List) {
-          await addFromPlant(
-            gardenId: row['garden_id'] as String? ?? '',
-            gardenPlantId: row['id'] as String,
-            plantId: row['plant_id'] as String,
-            customName: row['custom_name'] as String?,
-          );
-        }
-        loadedRemote = (res as List).isNotEmpty;
-      } catch (_) {
-        loadedRemote = false;
-      }
-    }
-
-    if (!loadedRemote) {
-      plants.clear();
-      final gardens = await _store.gardens();
-      for (final garden in gardens) {
-        final rows = await _store.gardenPlants(garden.id);
-        for (final row in rows) {
-          await addFromPlant(
-            gardenId: garden.id,
-            gardenPlantId: row['id'] as String,
-            plantId: (row['plantId'] ?? row['plant_id']) as String,
-            customName:
-                row['customName'] as String? ?? row['custom_name'] as String?,
-          );
-        }
+    final gardens = await _store.gardens();
+    for (final garden in gardens) {
+      final rows = await _store.gardenPlants(garden.id);
+      for (final row in rows) {
+        await addFromPlant(
+          gardenId: garden.id,
+          gardenPlantId: row['id'] as String,
+          plantId: (row['plantId'] ?? row['plant_id']) as String,
+          customName:
+              row['customName'] as String? ?? row['custom_name'] as String?,
+        );
       }
     }
 
