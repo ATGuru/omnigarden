@@ -1038,7 +1038,7 @@ class _PlantPicker extends ConsumerWidget {
               value: null,
               child: Text('Whole garden'),
             ),
-            ...plants.map((item) {
+            ...plants.where((item) => item['plant_id'] is String).map((item) {
               final plant = item['plants'] as Map<String, dynamic>? ?? {};
               return DropdownMenuItem<String>(
                 value: item['plant_id'] as String,
