@@ -396,22 +396,15 @@ class _StartingSoonSliver extends ConsumerWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 2),
-                                Row(
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Text(
                                       '${item['gardenEmoji']} ${item['gardenName']}',
                                       style: AppTypography.bodyS(),
                                     ),
-                                    const SizedBox(width: 8),
-                                    Container(
-                                      width: 3,
-                                      height: 3,
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.warmGray,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
                                     Text(
                                       '🌱 Start ${item['indoorStart']}',
                                       style: AppTypography.monoS(

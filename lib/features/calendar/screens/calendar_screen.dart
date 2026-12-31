@@ -83,7 +83,6 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         ? (authState?.location ?? userZone)
         : viewZone;
     final currentMonth = DateTime.now().month;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
@@ -116,13 +115,6 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Planting Calendar',
-                    style: AppTypography.displayM(
-                      color: isDark ? AppColors.cream : AppColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
                   ZoneBadge(zone: locationText),
                   const SizedBox(height: 8),
                   Text(
@@ -193,7 +185,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
             // Month column headers
             Padding(
-              padding: const EdgeInsets.fromLTRB(100, 0, 16, 8),
+              padding: EdgeInsets.fromLTRB(
+                MediaQuery.textScalerOf(context).scale(1) > 1.2 ? 16 : 100,
+                0,
+                16,
+                8,
+              ),
               child: Row(
                 children: List.generate(12, (i) {
                   final isCurrent = i + 1 == currentMonth;
@@ -207,13 +204,17 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: Text(
-                        _months[i],
-                        style: AppTypography.monoS(
-                          color: isCurrent
-                              ? AppColors.terracotta
-                              : AppColors.warmGray,
-                        ).copyWith(fontSize: 9),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _months[i],
+                          maxLines: 1,
+                          style: AppTypography.monoS(
+                            color: isCurrent
+                                ? AppColors.terracotta
+                                : AppColors.warmGray,
+                          ).copyWith(fontSize: 9),
+                        ),
                       ),
                     ),
                   );
@@ -254,12 +255,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                           // Legend
                           Padding(
                             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                            child: Row(
+                            child: Wrap(
+                              spacing: 14,
+                              runSpacing: 8,
                               children: [
                                 _LegendDot(color: AppColors.frost, label: 'Indoors'),
-                                const SizedBox(width: 14),
                                 _LegendDot(color: AppColors.terracotta, label: 'Transplant'),
-                                const SizedBox(width: 14),
                                 _LegendDot(color: AppColors.leaf, label: 'Harvest'),
                               ],
                             ),
@@ -342,64 +343,53 @@ class _CalendarRow extends StatelessWidget {
     final transplantMonth = _monthIndex(calendar?.transplant);
     final harvestMonth    = _monthIndex(calendar?.harvest);
 
-    return InkWell(
-      onTap: () => _showDetail(context, calendar),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(
-          children: [
-            // Plant name column (fixed 100px)
-            SizedBox(
-              width: 100,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 16),
-                child: Row(
-                  children: [
-                    Text(plant.emoji, style: const TextStyle(fontSize: 16)),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        plant.commonName,
-                        style: AppTypography.monoS(
-                          color: isDark ? AppColors.cream : AppColors.ink,
-                        ).copyWith(fontSize: 10),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final nameColumn = Padding(
+      padding: const EdgeInsets.only(left: 16, right: 8),
+      child: Row(
+        children: [
+          Text(plant.emoji, style: const TextStyle(fontSize: 16)),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              plant.commonName,
+              style: AppTypography.monoS(
+                color: isDark ? AppColors.cream : AppColors.ink,
+              ).copyWith(fontSize: 10),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
+          ),
+        ],
+      ),
+    );
 
-            if (!hasDates)
-              Expanded(
-                child: Text(
-                  'No dates set',
-                  style: AppTypography.bodyS(color: AppColors.warmGray),
-                ),
-              )
-            else
-            // 12 month cells
-            ...List.generate(12, (i) {
-              final isIndoor     = indoorMonth == i;
+    final monthCells = !hasDates
+        ? Text(
+            'No dates set',
+            style: AppTypography.bodyS(color: AppColors.warmGray),
+          )
+        : Row(
+            children: List.generate(12, (i) {
+              final isIndoor = indoorMonth == i;
               final isTransplant = transplantMonth == i;
-              final isHarvest    = harvestMonth == i;
-              final isCurrent    = i + 1 == currentMonth;
+              final isHarvest = harvestMonth == i;
+              final isCurrent = i + 1 == currentMonth;
 
               Color? cellColor;
-              if (isIndoor)     cellColor = AppColors.frost;
+              if (isIndoor) cellColor = AppColors.frost;
               if (isTransplant) cellColor = AppColors.terracotta;
-              if (isHarvest)    cellColor = AppColors.leaf;
+              if (isHarvest) cellColor = AppColors.leaf;
 
               return Expanded(
                 child: Container(
                   margin: const EdgeInsets.symmetric(horizontal: 1),
                   height: 28,
                   decoration: BoxDecoration(
-                    color: cellColor ?? (isDark
-                        ? AppColors.surfaceDark.withOpacity(0.4)
-                        : Colors.grey.shade100),
+                    color: cellColor ??
+                        (isDark
+                            ? AppColors.surfaceDark.withOpacity(0.4)
+                            : Colors.grey.shade100),
                     borderRadius: BorderRadius.circular(3),
                     border: isCurrent
                         ? Border.all(color: AppColors.terracotta, width: 1.5)
@@ -408,8 +398,30 @@ class _CalendarRow extends StatelessWidget {
                 ),
               );
             }),
-          ],
-        ),
+          );
+
+    return InkWell(
+      onTap: () => _showDetail(context, calendar),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: textScale > 1.2
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  nameColumn,
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: monthCells,
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  SizedBox(width: 100, child: nameColumn),
+                  Expanded(child: monthCells),
+                ],
+              ),
       ),
     );
   }

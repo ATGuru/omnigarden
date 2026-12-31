@@ -165,14 +165,20 @@ class _WeekSwitcher extends StatelessWidget {
             Expanded(
               child: OutlinedButton(
                 onPressed: onPrevious,
-                child: const Text('Previous week'),
+                child: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('Previous week'),
+                ),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: OutlinedButton(
                 onPressed: onNext,
-                child: const Text('Next week'),
+                child: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('Next week'),
+                ),
               ),
             ),
           ],
