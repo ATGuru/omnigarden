@@ -23,7 +23,7 @@ Future<void> _afterGardenChange(Ref ref) async {
   ref.invalidate(completedGardenTaskIdsProvider);
 
   final prefs = await SharedPreferences.getInstance();
-  final zone = prefs.getString('user_zone') ?? 'Zone 6a';
+  final zone = prefs.getString('user_zone');
   final user = Supabase.instance.client.auth.currentUser;
   final isGuest = prefs.getBool('is_guest') ?? user == null;
   await rescheduleGardenReminders(

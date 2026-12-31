@@ -86,9 +86,9 @@ GoRouter appRouter(AppRouterRef ref) {
       final authData    = authValue.value;
       final isAuthed    = authData?.isAuthenticated ?? false;
       final isGuest     = authData?.isGuest ?? false;
-      final hasZip      = authData?.hasZip ?? false;
+      final needsArea   = authData?.needsAreaSetup ?? false;
       final currentRoute = state.matchedLocation;
-      // REDIRECT: route=$currentRoute isAuthed=$isAuthed isGuest=$isGuest hasZip=$hasZip isLoading=$isLoading
+      // REDIRECT: route=$currentRoute isAuthed=$isAuthed isGuest=$isGuest needsArea=$needsArea isLoading=$isLoading
 
       if (currentRoute == '/') return null;
       if (currentRoute == '/zip-entry') return null;
@@ -103,8 +103,8 @@ GoRouter appRouter(AppRouterRef ref) {
 
       if (isLoading) return null;
 
-      if ((isAuthed || isGuest) && hasZip && isAuthRoute) return AppRoutes.home;
-      if ((isAuthed || isGuest) && !hasZip && isAuthRoute && currentRoute != AppRoutes.zipEntry) return AppRoutes.zipEntry;
+      if ((isAuthed || isGuest) && !needsArea && isAuthRoute) return AppRoutes.home;
+      if ((isAuthed || isGuest) && needsArea && isAuthRoute && currentRoute != AppRoutes.zipEntry) return AppRoutes.zipEntry;
       if (!isAuthed && !isGuest && !isAuthRoute && currentRoute != AppRoutes.signIn && currentRoute != AppRoutes.signUp) return AppRoutes.onboarding;
 
       return null;
@@ -268,13 +268,16 @@ class _AuthChangeNotifier extends ChangeNotifier {
       final nextAuthed = next.value?.isAuthenticated ?? false;
       final prevGuest = previous?.value?.isGuest ?? false;
       final nextGuest = next.value?.isGuest ?? false;
-      final prevZip = previous?.value?.hasZip ?? false;
-      final nextZip = next.value?.hasZip ?? false;
+      final prevNeedsArea = previous?.value?.needsAreaSetup ?? false;
+      final nextNeedsArea = next.value?.needsAreaSetup ?? false;
+      final prevArea = previous?.value?.hasArea ?? false;
+      final nextArea = next.value?.hasArea ?? false;
 
       if (prevLoading != nextLoading ||
           prevAuthed != nextAuthed ||
           prevGuest != nextGuest ||
-          prevZip != nextZip) {
+          prevNeedsArea != nextNeedsArea ||
+          prevArea != nextArea) {
         notifyListeners();
       }
     });

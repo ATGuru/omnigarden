@@ -27,8 +27,8 @@ class PlantSearchScreen extends ConsumerStatefulWidget {
 class _PlantSearchScreenState extends ConsumerState<PlantSearchScreen> {
   final _ctrl = TextEditingController();
   SearchFilters _filters = const SearchFilters();
-  String _zone = 'Zone 6a';
-  String _browseZone = 'Zone 6a';
+  String _zone = '';
+  String _browseZone = '';
   bool _browseCatalog = false;
 
   @override

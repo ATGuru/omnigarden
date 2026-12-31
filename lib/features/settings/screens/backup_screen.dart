@@ -219,7 +219,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
 
     try {
       final prefs = ref.read(authStateNotifierProvider).valueOrNull;
-      final zone = prefs?.zone ?? 'Zone 6a';
+      final zone = prefs?.zone ?? '';
       await rescheduleGardenReminders(
         scheduler: ref.read(gardenSchedulerProvider),
         zone: zone,

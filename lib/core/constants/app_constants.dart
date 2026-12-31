@@ -42,9 +42,9 @@ abstract final class AppConstants {
     'Zone 4b': {'last': 'May 12', 'first': 'Oct 1'},
     'Zone 5a': {'last': 'May 5',  'first': 'Oct 8'},
     'Zone 5b': {'last': 'Apr 25', 'first': 'Oct 15'},
-    'Zone 6a': {'last': 'Apr 18', 'first': 'Oct 25'}, // Fort Wayne IN
+    'Zone 6a': {'last': 'Apr 18', 'first': 'Oct 25'},
     'Zone 6b': {'last': 'Apr 10', 'first': 'Nov 1'},
-    'Zone 7a': {'last': 'Apr 3',  'first': 'Nov 8'},  // West Plains MO
+    'Zone 7a': {'last': 'Apr 3',  'first': 'Nov 8'},
     'Zone 7b': {'last': 'Mar 28', 'first': 'Nov 15'},
     'Zone 8a': {'last': 'Mar 20', 'first': 'Nov 22'},
     'Zone 8b': {'last': 'Mar 10', 'first': 'Dec 1'},

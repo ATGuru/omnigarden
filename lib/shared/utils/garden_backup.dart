@@ -126,6 +126,7 @@ class GardenBackupService {
         'zone': prefs.getString('user_zone'),
         'location': prefs.getString('user_location'),
         'isGuest': prefs.getBool('is_guest') ?? true,
+        'areaSkipped': prefs.getBool('area_setup_skipped') ?? false,
       },
       'gardens': rewrittenGardens,
       'gardenPlants': rewrittenPlants,
@@ -374,6 +375,11 @@ class GardenBackupService {
       await _writeOptionalString(prefs, 'user_zone', profile['zone']);
       await _writeOptionalString(prefs, 'user_location', profile['location']);
       await prefs.setBool('is_guest', profile['isGuest'] != false);
+      await prefs.setBool(
+        'area_setup_skipped',
+        profile['areaSkipped'] == true &&
+            (profile['zone'] == null || profile['zone'].toString().isEmpty),
+      );
     }
 
     final completed = snapshot.manifest['completedTaskIds'];

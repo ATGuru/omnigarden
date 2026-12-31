@@ -22,6 +22,7 @@ class AuthStateNotifier extends _$AuthStateNotifier {
   static const _zipKey  = 'user_zip';
   static const _zoneKey = 'user_zone';
   static const _guestKey = 'is_guest';
+  static const _areaSkippedKey = 'area_setup_skipped';
 
   final _client = Supabase.instance.client;
 
@@ -64,6 +65,7 @@ class AuthStateNotifier extends _$AuthStateNotifier {
     String? zip = prefs.getString(_zipKey);
     String? zone = prefs.getString(_zoneKey);
     String? location = prefs.getString('user_location');
+    final areaSkipped = prefs.getBool(_areaSkippedKey) ?? false;
 
   if (user != null && (zip == null || zone == null)) {
     final profile = await _fetchProfile(user.id);
@@ -93,10 +95,12 @@ class AuthStateNotifier extends _$AuthStateNotifier {
   });
   ref.onDispose(() => authSub.cancel());
 
-  if (user != null) {
-    unawaited(ref.read(gardenSchedulerProvider).scheduleAll(user.id, zone ?? 'Zone 6a'));
-  } else if (isGuest) {
-    unawaited(ref.read(gardenSchedulerProvider).scheduleAll(guestUserId, zone ?? 'Zone 6a'));
+  if (zone != null && zone.isNotEmpty) {
+    if (user != null) {
+      unawaited(ref.read(gardenSchedulerProvider).scheduleAll(user.id, zone));
+    } else if (isGuest) {
+      unawaited(ref.read(gardenSchedulerProvider).scheduleAll(guestUserId, zone));
+    }
   }
 
   // AUTH BUILD: zip=$zip zone=$zone location=$location user=${user?.id} session=${session?.accessToken != null}
@@ -107,6 +111,7 @@ class AuthStateNotifier extends _$AuthStateNotifier {
     zip: zip,
     zone: zone,
     location: location,
+    areaSkipped: areaSkipped,
   );
 }
 
@@ -175,7 +180,9 @@ class AuthStateNotifier extends _$AuthStateNotifier {
     }
 
     final scheduler = ref.read(gardenSchedulerProvider);
-    unawaited(scheduler.scheduleAll(user.id, zone ?? 'Zone 6a'));
+    if (zone != null && zone.isNotEmpty) {
+      unawaited(scheduler.scheduleAll(user.id, zone));
+    }
 
     final current = state.value ?? const AuthState();
     state = AsyncData(current.copyWith(
@@ -196,20 +203,27 @@ class AuthStateNotifier extends _$AuthStateNotifier {
     await prefs.setBool(_guestKey, true);
     final current = state.value ?? const AuthState();
     state = AsyncData(current.copyWith(isGuest: true));
-    unawaited(
-      ref.read(gardenSchedulerProvider).scheduleAll(
-            guestUserId,
-            current.zone ?? 'Zone 6a',
-          ),
-    );
+    if (current.zone != null && current.zone!.isNotEmpty) {
+      unawaited(
+        ref.read(gardenSchedulerProvider).scheduleAll(
+              guestUserId,
+              current.zone!,
+            ),
+      );
+    }
   }
 
   // Called after zip entry screen — saves to both Supabase and local cache
   Future<void> saveZip(String zip, String zone, {String? location}) async {
     final prefs = await ref.read(sharedPrefsProvider.future);
     final previousZone = prefs.getString(_zoneKey);
-    await prefs.setString(_zipKey,  zip);
+    if (zip.isNotEmpty) {
+      await prefs.setString(_zipKey, zip);
+    } else {
+      await prefs.remove(_zipKey);
+    }
     await prefs.setString(_zoneKey, zone);
+    await prefs.setBool(_areaSkippedKey, false);
     if (location != null) await prefs.setString('user_location', location);
     if (previousZone != null && previousZone != zone) {
       await FrostDatesStore.reset(zone);
@@ -241,7 +255,27 @@ class AuthStateNotifier extends _$AuthStateNotifier {
     }
 
     final current = state.value ?? const AuthState();
-    state = AsyncData(current.copyWith(zip: zip, zone: zone, location: location));
+    state = AsyncData(current.copyWith(
+      zip: zip.isEmpty ? null : zip,
+      zone: zone,
+      location: location,
+      areaSkipped: false,
+    ));
+  }
+
+  Future<void> skipAreaSetup() async {
+    final prefs = await ref.read(sharedPrefsProvider.future);
+    await prefs.setBool(_areaSkippedKey, true);
+    await prefs.remove(_zipKey);
+    await prefs.remove(_zoneKey);
+    await prefs.remove('user_location');
+    final current = state.value ?? const AuthState();
+    state = AsyncData(current.copyWith(
+      zip: null,
+      zone: null,
+      location: null,
+      areaSkipped: true,
+    ));
   }
 
   Future<void> deleteAccount() async {
@@ -273,6 +307,7 @@ class AuthStateNotifier extends _$AuthStateNotifier {
     await prefs.remove('user_zone');
     await prefs.remove('user_location');
     await prefs.remove(_guestKey);
+    await prefs.remove(_areaSkippedKey);
     
     final current = state.value ?? const AuthState();
     state = AsyncData(current.copyWith(

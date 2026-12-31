@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/og_widgets.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../../settings/notification_preferences.dart';
 import '../frost_dates.dart';
 import '../garden_task_loader.dart';
@@ -89,7 +90,10 @@ class _WeeklyTasksScreenState extends ConsumerState<WeeklyTasksScreen> {
                   onRetry: _refresh,
                 ),
                 data: (plants) {
-                  final frost = frostAsync.value ?? defaultFrostDatesForZone('Zone 6a');
+                  final frost = frostAsync.value ??
+                      defaultFrostDatesForZone(
+                        ref.read(authStateNotifierProvider).value?.zone ?? '',
+                      );
                   final completed = completedAsync.value ?? <String>{};
                   final tasks = buildGardenTasks(
                     plants: plants,

@@ -260,12 +260,12 @@ class GardenScheduler {
 
 Future<void> rescheduleGardenReminders({
   required GardenScheduler scheduler,
-  required String zone,
+  required String? zone,
   String? userId,
   bool isGuest = false,
 }) async {
   final id = userId ?? (isGuest ? guestUserId : null);
-  if (id == null) return;
+  if (id == null || zone == null || zone.isEmpty) return;
   try {
     await scheduler.scheduleAll(id, zone);
   } catch (_) {}

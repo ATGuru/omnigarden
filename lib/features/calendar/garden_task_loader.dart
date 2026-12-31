@@ -15,6 +15,7 @@ Future<List<GardenTaskPlant>> loadGardenTaskPlants(Ref ref) async {
   final frost = await ref.read(frostDatesProvider.future);
   final userZone =
       ref.read(authStateNotifierProvider).value?.zone ?? frost.zone;
+  if (userZone.isEmpty) return [];
   final plants = <GardenTaskPlant>[];
 
   Future<void> addPlant({

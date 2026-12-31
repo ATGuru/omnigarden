@@ -104,7 +104,7 @@ class SearchFilters {
 List<Plant> applySearchFilters(
   List<Plant> plants,
   SearchFilters filters, {
-  String zone = 'Zone 6a',
+  String zone = '',
 }) {
   if (!filters.hasActiveFilters) {
     return plants;
@@ -117,7 +117,7 @@ List<Plant> applySearchFilters(
 bool plantMatchesFilters(
   Plant plant,
   SearchFilters filters, {
-  String zone = 'Zone 6a',
+  String zone = '',
 }) {
   if (filters.categories.isNotEmpty) {
     final category = resolvePlantCategory(plant);
@@ -224,7 +224,7 @@ String inferPlantCategory(Plant plant) {
   return '';
 }
 
-List<String> plantingMethodsFor(Plant plant, {String zone = 'Zone 6a'}) {
+List<String> plantingMethodsFor(Plant plant, {String zone = ''}) {
   final methods = <String>{};
   final zoneCalendar = calendarForZone(plant, zone);
   final calendars = zoneCalendar != null

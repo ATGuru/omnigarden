@@ -34,9 +34,10 @@ Map<String, String>? localZipLookup(String zip) {
 }
 
 String? _zoneForPrefix(int prefix) {
-  // Coarse Midwest-first map used only when the online ZIP table is unavailable.
+  // Coarse US prefix map used only when the online ZIP table is unavailable.
+  // Unknown prefixes return null so the app never invents a zone.
   if (prefix >= 430 && prefix <= 458) return 'Zone 6a'; // Ohio / Indiana
-  if (prefix == 468) return 'Zone 6a'; // Fort Wayne
+  if (prefix == 468) return 'Zone 6a';
   if (prefix >= 460 && prefix <= 479) return 'Zone 5b';
   if (prefix >= 480 && prefix <= 499) return 'Zone 5b'; // Michigan
   if (prefix >= 500 && prefix <= 528) return 'Zone 5a'; // Iowa
@@ -47,10 +48,13 @@ String? _zoneForPrefix(int prefix) {
   if (prefix >= 660 && prefix <= 679) return 'Zone 6a'; // Kansas
   if (prefix >= 680 && prefix <= 693) return 'Zone 5a'; // Nebraska
   if (prefix >= 700 && prefix <= 714) return 'Zone 8b';
+  if (prefix >= 716 && prefix <= 729) return 'Zone 7b';
+  if (prefix >= 730 && prefix <= 749) return 'Zone 7a';
   if (prefix >= 750 && prefix <= 799) return 'Zone 8a';
   if (prefix >= 800 && prefix <= 816) return 'Zone 5b';
   if (prefix >= 900 && prefix <= 961) return 'Zone 9b';
   if (prefix >= 970 && prefix <= 994) return 'Zone 8b';
+  if (prefix >= 995 && prefix <= 999) return 'Zone 4b';
   if (prefix >= 10 && prefix <= 149) return 'Zone 6b';
   if (prefix >= 150 && prefix <= 196) return 'Zone 6b';
   if (prefix >= 197 && prefix <= 268) return 'Zone 7a';
@@ -69,5 +73,6 @@ String? _zoneForPrefix(int prefix) {
   if (prefix >= 850 && prefix <= 865) return 'Zone 9a';
   if (prefix >= 870 && prefix <= 884) return 'Zone 7a';
   if (prefix >= 889 && prefix <= 898) return 'Zone 8b';
-  return 'Zone 6a';
+  if (prefix >= 967 && prefix <= 968) return 'Zone 9b';
+  return null;
 }

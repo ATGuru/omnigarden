@@ -31,7 +31,7 @@ class _PlantDetailScreenState extends ConsumerState<PlantDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final plantAsync = ref.watch(plantProvider(widget.plantId));
-    final userZone = ref.watch(authStateNotifierProvider).value?.zone ?? 'Zone 6a';
+    final userZone = ref.watch(authStateNotifierProvider).value?.zone ?? '';
     final frost = ref.watch(frostDatesProvider).value ??
         defaultFrostDatesForZone(userZone);
     final zone = _viewZone ?? userZone;

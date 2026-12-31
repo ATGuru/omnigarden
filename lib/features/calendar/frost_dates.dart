@@ -73,8 +73,14 @@ class FrostDates {
 
 FrostDates defaultFrostDatesForZone(String zone) {
   final normalized = normalizeZone(zone);
-  final table = AppConstants.frostDates[normalized] ??
-      AppConstants.frostDates['Zone 6a']!;
+  final table = AppConstants.frostDates[normalized];
+  if (table == null) {
+    return FrostDates(
+      zone: normalized,
+      defaultLast: '—',
+      defaultFirst: '—',
+    );
+  }
   return FrostDates(
     zone: normalized,
     defaultLast: table['last']!,
@@ -202,6 +208,13 @@ class FrostDatesStore {
 
 final frostDatesProvider = FutureProvider<FrostDates>((ref) async {
   final prefs = await SharedPreferences.getInstance();
-  final zone = prefs.getString('user_zone') ?? 'Zone 6a';
+  final zone = prefs.getString('user_zone');
+  if (zone == null || zone.isEmpty) {
+    return const FrostDates(
+      zone: '',
+      defaultLast: '—',
+      defaultFirst: '—',
+    );
+  }
   return FrostDatesStore.load(zone);
 });

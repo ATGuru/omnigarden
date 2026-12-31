@@ -22,7 +22,8 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark    = Theme.of(context).brightness == Brightness.dark;
     final authAsync = ref.watch(authStateNotifierProvider);
-    final location  = authAsync.value?.location ?? 'your area';
+    final location  = authAsync.value?.location ??
+        ((authAsync.value?.hasArea ?? false) ? authAsync.value!.zone! : 'No area set');
     final zip       = authAsync.value?.zip ?? '—';
     final email     = authAsync.value?.user?.email ?? 'This phone';
     const cloudOn   = AppConstants.cloudAccountEnabled;
@@ -390,7 +391,7 @@ class NotificationSettingsSection extends ConsumerWidget {
 
       await ref.read(gardenSchedulerProvider).scheduleAll(
             userId ?? 'guest-local',
-            auth?.zone ?? 'Zone 6a',
+            auth?.zone ?? '',
           );
     } catch (_) {
       // Saving the switch is enough when reminders cannot be rebuilt yet.

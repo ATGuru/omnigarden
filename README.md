@@ -1,5 +1,5 @@
 # OmniGarden 🌱
-A mobile gardening app for Midwest US gardeners. Plan your garden, track your plants, and get personalized planting calendars based on your USDA hardiness zone.
+A mobile gardening app for US gardeners. Plan your garden, track your plants, and get personalized planting calendars based on your ZIP code and USDA hardiness zone.
 
 **Version:** 1.0.1 Beta  
 **Platform:** Android (APK from GitHub Releases)  
@@ -42,7 +42,7 @@ Release page: https://github.com/ATGuru/omnigarden/releases/tag/v1.0.1-beta
 - freezed (data classes)
 
 ## Target Regions
-Optimized for Midwest US gardeners — USDA hardiness zones 5a through 7b. Frost dates in the app cover zones 3a through 9b.
+Planting calendars follow the gardener’s own ZIP code and USDA hardiness zone. Frost dates in the app cover US zones 3a through 9b.
 
 ## Running checks
 `flutter test` needs a file named `.env` in this folder because the app bundles that file. The tests do not read those values or call Supabase.
