@@ -9,6 +9,7 @@ import '../../../shared/utils/supabase_service.dart';
 import '../../../shared/utils/garden_scheduler.dart';
 import '../../../shared/utils/garden_sync.dart';
 import '../../../shared/utils/local_garden_store.dart';
+import '../../../shared/utils/storage_service.dart';
 import '../../../shared/utils/cloud_errors.dart';
 import '../../calendar/frost_dates.dart';
 import '../../gardens/providers/garden_provider.dart';
@@ -295,6 +296,7 @@ class AuthStateNotifier extends _$AuthStateNotifier {
   if (userId == null) return;
 
   try {
+    await StorageService().deleteAllPhotosForCurrentUser();
     await _client.rpc('delete_user_account', params: {'user_id': userId});
     await _client.auth.signOut();
 

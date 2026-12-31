@@ -2,8 +2,62 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/theme/app_colors.dart';
+
+const journalPhotosBucket = 'journal-photos';
+
+final _signedJournalUrls = <String, _SignedJournalUrl>{};
+
+class _SignedJournalUrl {
+  const _SignedJournalUrl(this.url, this.expiresAt);
+  final String url;
+  final DateTime expiresAt;
+}
+
+/// Object path inside journal-photos, from a stored public URL, signed URL,
+/// or a bare `<user id>/...` path. Local file paths return null.
+String? journalPhotoObjectPath(String value) {
+  final trimmed = value.trim();
+  if (trimmed.isEmpty || trimmed.startsWith('/')) return null;
+
+  final uri = Uri.tryParse(trimmed);
+  if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https')) {
+    final segments = uri.pathSegments;
+    final bucketIndex = segments.indexOf(journalPhotosBucket);
+    if (bucketIndex < 0 || bucketIndex >= segments.length - 1) return null;
+    final path = segments.sublist(bucketIndex + 1).join('/');
+    return path.isEmpty ? null : path;
+  }
+
+  if (trimmed.contains('/')) return trimmed;
+  return null;
+}
+
+/// Turns a stored journal photo reference into a URL the phone can open.
+/// Private bucket files use a short-lived signed URL. Local files stay as-is.
+Future<String> resolveJournalMediaUrl(String value) async {
+  final path = journalPhotoObjectPath(value);
+  if (path == null) return value;
+
+  final cached = _signedJournalUrls[path];
+  if (cached != null && cached.expiresAt.isAfter(DateTime.now())) {
+    return cached.url;
+  }
+
+  final client = Supabase.instance.client;
+  if (client.auth.currentSession == null) return value;
+
+  final signed = await client.storage
+      .from(journalPhotosBucket)
+      .createSignedUrl(path, 60 * 60);
+  _signedJournalUrls[path] = _SignedJournalUrl(
+    signed,
+    DateTime.now().add(const Duration(minutes: 50)),
+  );
+  return signed;
+}
 
 /// Journal entries store one photo URL, or a JSON list when several photos
 /// are attached. Older entries keep a plain URL string.
@@ -82,15 +136,14 @@ Widget journalMediaImage(
   // full-resolution photos on the UI thread.
   final cacheWidth = journalImageCacheWidth(width: width, height: height);
 
-  if (isRemoteMedia(url)) {
-    return Image.network(
-      url,
-      width: width ?? double.infinity,
+  if (isRemoteMedia(url) || journalPhotoObjectPath(url) != null) {
+    return _SignedJournalImage(
+      url: url,
+      width: width,
       height: height,
       fit: fit,
       cacheWidth: cacheWidth,
-      filterQuality: FilterQuality.medium,
-      errorBuilder: (_, __, ___) => fallback(),
+      fallback: fallback,
     );
   }
 
@@ -104,6 +157,66 @@ Widget journalMediaImage(
     filterQuality: FilterQuality.medium,
     errorBuilder: (_, __, ___) => fallback(),
   );
+}
+
+class _SignedJournalImage extends StatefulWidget {
+  const _SignedJournalImage({
+    required this.url,
+    required this.fit,
+    required this.cacheWidth,
+    required this.fallback,
+    this.width,
+    this.height,
+  });
+
+  final String url;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+  final int cacheWidth;
+  final Widget Function() fallback;
+
+  @override
+  State<_SignedJournalImage> createState() => _SignedJournalImageState();
+}
+
+class _SignedJournalImageState extends State<_SignedJournalImage> {
+  late Future<String> _resolved = resolveJournalMediaUrl(widget.url);
+
+  @override
+  void didUpdateWidget(covariant _SignedJournalImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) {
+      _resolved = resolveJournalMediaUrl(widget.url);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String>(
+      future: _resolved,
+      builder: (context, snapshot) {
+        if (snapshot.hasError || !snapshot.hasData) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return SizedBox(
+              width: widget.width ?? double.infinity,
+              height: widget.height ?? 220,
+            );
+          }
+          return widget.fallback();
+        }
+        return Image.network(
+          snapshot.data!,
+          width: widget.width ?? double.infinity,
+          height: widget.height,
+          fit: widget.fit,
+          cacheWidth: widget.cacheWidth,
+          filterQuality: FilterQuality.medium,
+          errorBuilder: (_, __, ___) => widget.fallback(),
+        );
+      },
+    );
+  }
 }
 
 /// Thumbnail strip used on plant timelines. Shows every photo, plus a count
