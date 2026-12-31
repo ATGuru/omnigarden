@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/calendar/frost_alerts.dart';
 import '../../features/calendar/frost_dates.dart';
 import '../../features/plants/models/plant.dart';
+import '../../features/pro/pro_features.dart';
 import '../../features/settings/notification_preferences.dart';
 import 'local_garden_store.dart';
 import 'notification_service.dart';
@@ -53,6 +55,7 @@ class GardenScheduler {
         transplantIds: const [],
         harvestIds: const [],
         weeklyIds: const [],
+        frostIds: const [],
       );
       return;
     }
@@ -69,15 +72,28 @@ class GardenScheduler {
     final transplantIds = <int>[];
     final harvestIds = <int>[];
     final weeklyIds = <int>[];
+    var frostIds = <int>[];
 
     await _notifications.cancelAll();
 
+    Future<void> scheduleFrostIfNeeded() async {
+      if (!await ProFeatures.isEnabled()) return;
+      frostIds = await scheduleFrostAlerts(
+        notifications: _notifications,
+        zone: zone,
+        store: _store,
+        plants: _plants,
+      );
+    }
+
     if (plants.isEmpty) {
+      await scheduleFrostIfNeeded();
       await NotificationPreferences.saveScheduledIds(
         indoorIds: const [],
         transplantIds: const [],
         harvestIds: const [],
         weeklyIds: const [],
+        frostIds: frostIds,
       );
       return;
     }
@@ -150,11 +166,14 @@ class GardenScheduler {
       weeklyIds.add(notifId);
     }
 
+    await scheduleFrostIfNeeded();
+
     await NotificationPreferences.saveScheduledIds(
       indoorIds: indoorIds,
       transplantIds: transplantIds,
       harvestIds: harvestIds,
       weeklyIds: weeklyIds,
+      frostIds: frostIds,
     );
   }
 

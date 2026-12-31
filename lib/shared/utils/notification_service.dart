@@ -63,7 +63,7 @@ class NotificationService {
         id,
         title,
         body,
-        tz.TZDateTime.from(scheduledDate, tz.local),
+        tz.TZDateTime.from(scheduledDate.toUtc(), tz.UTC),
         NotificationDetails(
           android: const AndroidNotificationDetails(
             _channelId,
@@ -90,7 +90,7 @@ class NotificationService {
         id,
         title,
         body,
-        tz.TZDateTime.from(scheduledDate, tz.local),
+        tz.TZDateTime.from(scheduledDate.toUtc(), tz.UTC),
         NotificationDetails(
           android: const AndroidNotificationDetails(
             _channelId,

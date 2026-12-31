@@ -200,9 +200,29 @@ void main() {
   });
 
   test('version 1 backups stay readable', () async {
-    await seedGarden();
-    final bytes = await backup.createBackupBytes();
+    final manifest = {
+      'format': gardenBackupFormat,
+      'version': 1,
+      'gardens': [
+        {
+          'id': 'garden-1',
+          'userId': 'guest-local',
+          'name': 'Old bed',
+          'emoji': '🌿',
+        },
+      ],
+      'gardenPlants': [],
+      'journalEntries': [],
+      'customVarieties': [],
+      'media': [],
+    };
+    final encoded = utf8.encode(jsonEncode(manifest));
+    final archive = Archive()
+      ..addFile(ArchiveFile('manifest.json', encoded.length, encoded));
+    final bytes = ZipEncoder().encode(archive);
     final snapshot = backup.readBackupBytes(bytes);
     expect(snapshot.manifest['version'], 1);
+    await backup.restoreSnapshot(snapshot);
+    expect((await store.gardens()).single.name, 'Old bed');
   });
 }

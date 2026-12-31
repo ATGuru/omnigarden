@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../features/gardens/models/garden.dart';
 import '../../features/plants/custom_variety.dart';
+import 'pro_garden_store.dart';
 
 const localGardensKey = 'local_gardens';
 const localGardenPlantsKey = 'local_garden_plants';
@@ -102,6 +103,7 @@ class LocalGardenStore {
     final journal = await _readList(_journalKey)
       ..removeWhere((row) => row['gardenId'] == gardenId);
     await _writeList(_journalKey, journal);
+    await ProGardenStore().deleteBedsForGarden(gardenId);
   }
 
   Future<List<Map<String, dynamic>>> gardenPlants(String gardenId) async {
@@ -336,6 +338,7 @@ class LocalGardenStore {
       journalEntries: const [],
       customVarieties: const [],
     );
+    await ProGardenStore().clearAll();
   }
 }
 
@@ -408,6 +411,7 @@ Future<void> remapLocalIdsForCloud(LocalGardenStore store) async {
     journalEntries: journal,
     customVarieties: varieties,
   );
+  await ProGardenStore().remapIds(idMap);
 
   if (idMap.isEmpty) return;
   final prefs = await SharedPreferences.getInstance();

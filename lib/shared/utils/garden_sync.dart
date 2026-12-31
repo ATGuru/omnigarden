@@ -12,11 +12,15 @@ import '../../features/plants/custom_variety.dart';
 import '../../features/plants/local_catalog.dart';
 import 'cloud_errors.dart';
 import 'local_garden_store.dart';
+import 'pro_garden_store.dart';
 
 const pendingGardenDeletesKey = 'pending_garden_deletes';
 const pendingPlantDeletesKey = 'pending_plant_deletes';
 const pendingJournalDeletesKey = 'pending_journal_deletes';
 const pendingVarietyDeletesKey = 'pending_variety_deletes';
+const pendingBedDeletesKey = 'pending_bed_deletes';
+const pendingSeedDeletesKey = 'pending_seed_deletes';
+const pendingSeasonDeletesKey = 'pending_season_deletes';
 const lastCloudSyncErrorKey = 'last_cloud_sync_error';
 
 final gardenSyncProvider = Provider<GardenSyncService>((ref) {
@@ -33,6 +37,7 @@ class GardenSyncService {
         _client = client ?? Supabase.instance.client;
 
   final LocalGardenStore _store;
+  final ProGardenStore _pro = ProGardenStore();
   final SupabaseClient _client;
 
   String? get _userId => _client.auth.currentUser?.id;
@@ -100,6 +105,22 @@ class GardenSyncService {
           .delete()
           .eq('id', id)
           .eq('user_id', _userId!);
+    });
+    await flush(pendingBedDeletesKey, (id) async {
+      if (!isUuid(id)) return;
+      await _client.from('garden_beds').delete().eq('id', id).eq('user_id', _userId!);
+    });
+    await flush(pendingSeedDeletesKey, (id) async {
+      if (!isUuid(id)) return;
+      await _client
+          .from('seed_inventory')
+          .delete()
+          .eq('id', id)
+          .eq('user_id', _userId!);
+    });
+    await flush(pendingSeasonDeletesKey, (id) async {
+      if (!isUuid(id)) return;
+      await _client.from('past_seasons').delete().eq('id', id).eq('user_id', _userId!);
     });
   }
 
@@ -235,6 +256,60 @@ class GardenSyncService {
             'done': true,
           },
       ]);
+    }
+
+    final beds = await _pro.allBeds();
+    for (final bed in beds) {
+      final bedId = bed['id'] as String?;
+      final gardenId = bed['gardenId'] as String?;
+      if (!isUuid(bedId) || !isUuid(gardenId)) continue;
+      await _client.from('garden_beds').upsert({
+        'id': bedId,
+        'user_id': userId,
+        'garden_id': gardenId,
+        'name': bed['name'] ?? 'Bed',
+        'width_ft': bed['widthFt'],
+        'length_ft': bed['lengthFt'],
+        'layout_mode': bed['layoutMode'] ?? 'grid',
+        'row_count': bed['rowCount'] ?? 1,
+        'placements': bed['placements'] ?? <Map<String, dynamic>>[],
+      });
+    }
+
+    final seeds = await _pro.allSeedRows();
+    for (final seed in seeds) {
+      final seedId = seed['id'] as String?;
+      if (!isUuid(seedId)) continue;
+      await _client.from('seed_inventory').upsert({
+        'id': seedId,
+        'user_id': userId,
+        'variety_name': seed['varietyName'] ?? seed['variety_name'],
+        'plant_id': seed['plantId'] ?? seed['plant_id'],
+        'quantity': seed['quantity'] ?? 0,
+        'source': seed['source'],
+        'packed_year': seed['packedYear'] ?? seed['packed_year'],
+        'packed_date': seed['packedDate'] ?? seed['packed_date'],
+        'notes': seed['notes'],
+      });
+    }
+
+    final seasons = await _pro.allSeasons();
+    for (final season in seasons) {
+      final seasonId = season['id'] as String?;
+      if (!isUuid(seasonId)) continue;
+      await _client.from('past_seasons').upsert({
+        'id': seasonId,
+        'user_id': userId,
+        'name': season['name'] ?? 'Season',
+        'year': season['year'],
+        'archived_at': season['archivedAt'] ?? season['archived_at'],
+        'snapshot': {
+          'gardens': season['gardens'] ?? [],
+          'gardenPlants': season['gardenPlants'] ?? [],
+          'journalEntries': season['journalEntries'] ?? [],
+          'harvestNotes': season['harvestNotes'] ?? [],
+        },
+      });
     }
   }
 
@@ -415,6 +490,74 @@ class GardenSyncService {
     await prefs.setStringList(
       completedGardenTasksKey,
       completed.toList()..sort(),
+    );
+
+    final remoteBeds = List<Map<String, dynamic>>.from(
+      await _client.from('garden_beds').select().eq('user_id', userId) as List,
+    );
+    final bedsById = {
+      for (final row in await _pro.allBeds()) row['id'] as String: row,
+    };
+    for (final remote in remoteBeds) {
+      final id = remote['id'] as String;
+      bedsById[id] = {
+        'id': id,
+        'gardenId': remote['garden_id'],
+        'name': remote['name'] ?? 'Bed',
+        'widthFt': remote['width_ft'],
+        'lengthFt': remote['length_ft'],
+        'layoutMode': remote['layout_mode'] ?? 'grid',
+        'rowCount': remote['row_count'] ?? 1,
+        'placements': remote['placements'] ?? [],
+      };
+    }
+
+    final remoteSeeds = List<Map<String, dynamic>>.from(
+      await _client.from('seed_inventory').select().eq('user_id', userId) as List,
+    );
+    final seedsById = {
+      for (final row in await _pro.allSeedRows()) row['id'] as String: row,
+    };
+    for (final remote in remoteSeeds) {
+      seedsById[remote['id'] as String] = {
+        'id': remote['id'],
+        'varietyName': remote['variety_name'],
+        'plantId': remote['plant_id'],
+        'quantity': remote['quantity'] ?? 0,
+        'source': remote['source'],
+        'packedYear': remote['packed_year'],
+        'packedDate': remote['packed_date'],
+        'notes': remote['notes'],
+      };
+    }
+
+    final remoteSeasons = List<Map<String, dynamic>>.from(
+      await _client.from('past_seasons').select().eq('user_id', userId) as List,
+    );
+    final seasonsById = {
+      for (final row in await _pro.allSeasons()) row['id'] as String: row,
+    };
+    for (final remote in remoteSeasons) {
+      final snapshot = remote['snapshot'];
+      final snap = snapshot is Map
+          ? Map<String, dynamic>.from(snapshot)
+          : <String, dynamic>{};
+      seasonsById[remote['id'] as String] = {
+        'id': remote['id'],
+        'name': remote['name'],
+        'year': remote['year'],
+        'archivedAt': remote['archived_at'],
+        'gardens': snap['gardens'] ?? [],
+        'gardenPlants': snap['gardenPlants'] ?? [],
+        'journalEntries': snap['journalEntries'] ?? [],
+        'harvestNotes': snap['harvestNotes'] ?? [],
+      };
+    }
+
+    await _pro.replaceAll(
+      beds: bedsById.values.toList(),
+      seeds: seedsById.values.toList(),
+      seasons: seasonsById.values.toList(),
     );
   }
 

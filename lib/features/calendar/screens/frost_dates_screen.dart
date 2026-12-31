@@ -10,7 +10,9 @@ import '../../../shared/utils/garden_scheduler.dart';
 import '../../../shared/utils/garden_sync.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/screens/dashboard_screen.dart';
+import '../frost_alerts.dart';
 import '../frost_dates.dart';
+import '../../pro/pro_features.dart';
 import '../garden_task_loader.dart';
 import 'calendar_screen.dart';
 
@@ -200,6 +202,36 @@ class _FrostDatesScreenState extends ConsumerState<FrostDatesScreen> {
                   onPressed: _saving ? null : _reset,
                   child: const Text('Reset to defaults'),
                 ),
+                if (ref.watch(proFeaturesEnabledProvider)) ...[
+                  const SizedBox(height: 24),
+                  Text(
+                    'Frost alerts use these dates, including any edits. They fire a few days before the last spring frost and the first fall frost, and again on the frost morning, with a reminder to protect tender plants. No weather service is used.',
+                    style: AppTypography.bodyS(),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: _saving
+                        ? null
+                        : () async {
+                            final prefs = await SharedPreferences.getInstance();
+                            final when = DateTime.now().add(const Duration(minutes: 1));
+                            await prefs.setString(
+                              frostAlertTestAtKey,
+                              when.toIso8601String(),
+                            );
+                            await _afterChange();
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Test frost alert scheduled for one minute from now.',
+                                ),
+                              ),
+                            );
+                          },
+                    child: const Text('Schedule a test frost alert'),
+                  ),
+                ],
               ],
             );
           },

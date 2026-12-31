@@ -15,6 +15,7 @@ import '../../auth/providers/auth_provider.dart';
 import '../../plants/models/plant.dart';
 import '../../plants/providers/plant_providers.dart';
 import '../../calendar/frost_dates.dart';
+import '../../pro/pro_features.dart';
 
 // Fetch plants from user's gardens with their garden name and indoor start date
 final startingSoonProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
@@ -181,6 +182,29 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         subtitle: 'Track your plants',
                         onTap: () => context.go('/gardens'),
                       ),
+                      if (ref.watch(proFeaturesEnabledProvider)) ...[
+                        const SizedBox(height: 8),
+                        _QuickActionRow(
+                          emoji: '🛏️',
+                          title: 'Bed planner',
+                          subtitle: 'Pro · beds, rows, and spacing',
+                          onTap: () => context.push('/beds'),
+                        ),
+                        const SizedBox(height: 8),
+                        _QuickActionRow(
+                          emoji: '🌰',
+                          title: 'Seed inventory',
+                          subtitle: 'Pro · packets, planting, and old seed',
+                          onTap: () => context.push('/seeds'),
+                        ),
+                        const SizedBox(height: 8),
+                        _QuickActionRow(
+                          emoji: '📦',
+                          title: 'Past seasons',
+                          subtitle: 'Pro · archive and browse earlier years',
+                          onTap: () => context.push('/seasons'),
+                        ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 28),

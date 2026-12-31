@@ -11,37 +11,49 @@ class NotificationPreferences {
     this.transplant = true,
     this.harvest = true,
     this.weekly = true,
+    this.frost = true,
   });
 
   final bool indoorStart;
   final bool transplant;
   final bool harvest;
   final bool weekly;
+  final bool frost;
 
   static const indoorStartKey = 'notif_indoor_start';
   static const transplantKey = 'notif_transplant';
   static const harvestKey = 'notif_harvest';
   static const weeklyKey = 'notif_weekly';
+  static const frostKey = 'notif_frost';
 
   static const indoorIdsKey = 'scheduled_indoor_ids';
   static const transplantIdsKey = 'scheduled_transplant_ids';
   static const harvestIdsKey = 'scheduled_harvest_ids';
   static const weeklyIdsKey = 'scheduled_weekly_ids';
+  static const frostIdsKey = 'scheduled_frost_ids';
 
-  bool get allDisabled =>
+  bool get existingRemindersDisabled =>
       !indoorStart && !transplant && !harvest && !weekly;
+
+  bool get allDisabled => existingRemindersDisabled;
+
+  /// Frost alerts follow the frost switch, and stay off when every
+  /// existing reminder switch is off.
+  bool get frostAlertsEnabled => frost && !existingRemindersDisabled;
 
   NotificationPreferences copyWith({
     bool? indoorStart,
     bool? transplant,
     bool? harvest,
     bool? weekly,
+    bool? frost,
   }) {
     return NotificationPreferences(
       indoorStart: indoorStart ?? this.indoorStart,
       transplant: transplant ?? this.transplant,
       harvest: harvest ?? this.harvest,
       weekly: weekly ?? this.weekly,
+      frost: frost ?? this.frost,
     );
   }
 
@@ -52,6 +64,7 @@ class NotificationPreferences {
       transplant: prefs.getBool(transplantKey) ?? true,
       harvest: prefs.getBool(harvestKey) ?? true,
       weekly: prefs.getBool(weeklyKey) ?? true,
+      frost: prefs.getBool(frostKey) ?? true,
     );
   }
 
@@ -61,6 +74,7 @@ class NotificationPreferences {
     await prefs.setBool(transplantKey, transplant);
     await prefs.setBool(harvestKey, harvest);
     await prefs.setBool(weeklyKey, weekly);
+    await prefs.setBool(frostKey, frost);
   }
 
   /// Cancel reminder groups the user has turned off, using IDs saved
@@ -83,6 +97,10 @@ class NotificationPreferences {
       await _cancelIds(notifications, prefs.getStringList(weeklyIdsKey));
       await prefs.remove(weeklyIdsKey);
     }
+    if (!frostAlertsEnabled) {
+      await _cancelIds(notifications, prefs.getStringList(frostIdsKey));
+      await prefs.remove(frostIdsKey);
+    }
     if (allDisabled) {
       await notifications.cancelAll();
     }
@@ -93,6 +111,7 @@ class NotificationPreferences {
     required List<int> transplantIds,
     required List<int> harvestIds,
     required List<int> weeklyIds,
+    List<int> frostIds = const [],
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
@@ -110,6 +129,10 @@ class NotificationPreferences {
     await prefs.setStringList(
       weeklyIdsKey,
       weeklyIds.map((id) => '$id').toList(),
+    );
+    await prefs.setStringList(
+      frostIdsKey,
+      frostIds.map((id) => '$id').toList(),
     );
   }
 
@@ -145,6 +168,8 @@ class NotificationPreferencesNotifier
       _update(state.copyWith(harvest: value));
 
   Future<void> setWeekly(bool value) => _update(state.copyWith(weekly: value));
+
+  Future<void> setFrost(bool value) => _update(state.copyWith(frost: value));
 
   Future<void> _update(NotificationPreferences next) async {
     state = next;
