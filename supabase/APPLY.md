@@ -16,7 +16,7 @@ Run this after the first file. It:
 
 - makes the `journal-photos` bucket private
 - lets each signed-in user read, upload, replace, and delete only files under `<user id>/...`
-- makes Delete Account remove that user's photo files
+- leaves photo deletion to the app, which removes the signed-in user's files through the Storage API before Delete Account runs
 
 Existing photos already use that folder layout, so their stored paths keep working. The app opens them with a signed URL.
 
@@ -26,12 +26,14 @@ Existing photos already use that folder layout, so their stored paths keep worki
 2. Open **SQL Editor**.
 3. If the first migration is not already applied, paste the full contents of `20261231120000_restore_cloud_accounts.sql` and run it once.
 4. Paste the full contents of `20261231180000_private_journal_photos.sql` and run it once. It is written so a second run does not recreate objects.
+5. If an earlier copy of that photo migration was already applied, also run `20261231190000_delete_account_keeps_storage_api.sql`. That restores Delete Account after Supabase rejected a direct delete of photo rows.
 
 Or, from a machine logged into the Supabase CLI:
 
 ```bash
 supabase db query --linked -f supabase/migrations/20261231120000_restore_cloud_accounts.sql
 supabase db query --linked -f supabase/migrations/20261231180000_private_journal_photos.sql
+supabase db query --linked -f supabase/migrations/20261231190000_delete_account_keeps_storage_api.sql
 ```
 
 ## Auth setting to check

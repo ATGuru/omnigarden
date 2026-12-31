@@ -8,7 +8,8 @@
 --    opens a photo.
 -- 2. Lets a signed-in user read, upload, replace, and delete only the
 --    files under their own folder, named with their user id.
--- 3. Makes Delete Account remove that user's photo files too.
+-- 3. Leaves photo-file removal to the app, which uses the Storage API.
+--    Supabase does not allow deleting storage.objects directly from SQL.
 --
 -- Existing files already live under <user id>/..., so their stored paths
 -- keep working. The app opens them with a signed URL.
@@ -65,10 +66,6 @@ begin
   if auth.uid() is null or auth.uid() <> delete_user_account.user_id then
     raise exception 'You can only delete your own account.';
   end if;
-
-  delete from storage.objects
-    where bucket_id = 'journal-photos'
-      and (storage.foldername(name))[1] = delete_user_account.user_id::text;
 
   delete from public.journal_entries
     where garden_id in (
