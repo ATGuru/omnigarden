@@ -103,9 +103,21 @@ GoRouter appRouter(AppRouterRef ref) {
 
       if (isLoading) return null;
 
-      if ((isAuthed || isGuest) && !needsArea && isAuthRoute) return AppRoutes.home;
-      if ((isAuthed || isGuest) && needsArea && isAuthRoute && currentRoute != AppRoutes.zipEntry) return AppRoutes.zipEntry;
-      if (!isAuthed && !isGuest && !isAuthRoute && currentRoute != AppRoutes.signIn && currentRoute != AppRoutes.signUp) return AppRoutes.onboarding;
+      final signingIn = currentRoute == AppRoutes.signIn ||
+          currentRoute == AppRoutes.signUp ||
+          currentRoute == AppRoutes.resetPassword;
+      if (isAuthed && signingIn && currentRoute != AppRoutes.resetPassword) {
+        return needsArea ? AppRoutes.zipEntry : AppRoutes.home;
+      }
+      if ((isAuthed || isGuest) && !needsArea && isAuthRoute && !signingIn) {
+        return AppRoutes.home;
+      }
+      if ((isAuthed || isGuest) && needsArea && isAuthRoute && currentRoute != AppRoutes.zipEntry && !signingIn) {
+        return AppRoutes.zipEntry;
+      }
+      if (!isAuthed && !isGuest && !isAuthRoute && currentRoute != AppRoutes.signIn && currentRoute != AppRoutes.signUp && currentRoute != AppRoutes.resetPassword) {
+        return AppRoutes.onboarding;
+      }
 
       return null;
     },

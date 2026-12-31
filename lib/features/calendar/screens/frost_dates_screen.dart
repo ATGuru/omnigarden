@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/utils/garden_scheduler.dart';
+import '../../../shared/utils/garden_sync.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/screens/dashboard_screen.dart';
 import '../frost_dates.dart';
@@ -80,6 +81,7 @@ class _FrostDatesScreenState extends ConsumerState<FrostDatesScreen> {
       last: formatFrostDate(last),
       first: formatFrostDate(first),
     );
+    await syncGardenAfterLocalChange();
     await _afterChange();
     if (!mounted) return;
     setState(() => _saving = false);
@@ -97,6 +99,7 @@ class _FrostDatesScreenState extends ConsumerState<FrostDatesScreen> {
       return;
     }
     await FrostDatesStore.reset(zone);
+    await syncGardenAfterLocalChange();
     setState(() {
       _pickedLast = null;
       _pickedFirst = null;

@@ -5,11 +5,14 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 import 'dart:async';
 
 import '../models/app_user.dart';
-import '../../../core/constants/app_constants.dart';
 import '../../../shared/utils/supabase_service.dart';
 import '../../../shared/utils/garden_scheduler.dart';
+import '../../../shared/utils/garden_sync.dart';
 import '../../../shared/utils/local_garden_store.dart';
+import '../../../shared/utils/storage_service.dart';
+import '../../../shared/utils/cloud_errors.dart';
 import '../../calendar/frost_dates.dart';
+import '../../gardens/providers/garden_provider.dart';
 
 part 'auth_provider.g.dart';
 
@@ -61,22 +64,34 @@ class AuthStateNotifier extends _$AuthStateNotifier {
     final user = session?.user != null
         ? AppUser(id: session!.user.id, email: session.user.email ?? '')
         : null;
+    final signedIn = user != null;
 
     String? zip = prefs.getString(_zipKey);
     String? zone = prefs.getString(_zoneKey);
     String? location = prefs.getString('user_location');
     final areaSkipped = prefs.getBool(_areaSkippedKey) ?? false;
 
-  if (user != null && (zip == null || zone == null)) {
+  if (user != null) {
+    await prefs.setBool(_guestKey, false);
     final profile = await _fetchProfile(user.id);
     if (profile != null) {
-      zip = profile['zip'];
-      zone = profile['zone'];
-      location = profile['location'];
+      zip = profile['zip'] ?? zip;
+      zone = profile['zone'] ?? zone;
+      location = profile['location'] ?? location;
       if (zip != null) await prefs.setString(_zipKey, zip);
       if (zone != null) await prefs.setString(_zoneKey, zone);
       if (location != null) await prefs.setString('user_location', location);
+      final frostZone = profile['frost_override_zone'] as String?;
+      final frostLast = profile['frost_override_last'] as String?;
+      final frostFirst = profile['frost_override_first'] as String?;
+      if (frostZone != null) await prefs.setString(frostOverrideZoneKey, frostZone);
+      if (frostLast != null) await prefs.setString(frostOverrideLastKey, frostLast);
+      if (frostFirst != null) await prefs.setString(frostOverrideFirstKey, frostFirst);
     }
+    unawaited(() async {
+      await GardenSyncService().syncIfSignedIn();
+      _refreshGardenProviders();
+    }());
   }
 
   // Keep listening for future auth changes
@@ -90,7 +105,7 @@ class AuthStateNotifier extends _$AuthStateNotifier {
       ));
     } else if (data.event == AuthChangeEvent.signedOut) {
       final current = state.value ?? const AuthState();
-      state = AsyncData(current.copyWith(user: null));
+      state = AsyncData(current.copyWith(user: null, isGuest: true));
     }
   });
   ref.onDispose(() => authSub.cancel());
@@ -98,7 +113,7 @@ class AuthStateNotifier extends _$AuthStateNotifier {
   if (zone != null && zone.isNotEmpty) {
     if (user != null) {
       unawaited(ref.read(gardenSchedulerProvider).scheduleAll(user.id, zone));
-    } else if (isGuest) {
+    } else if (isGuest && !signedIn) {
       unawaited(ref.read(gardenSchedulerProvider).scheduleAll(guestUserId, zone));
     }
   }
@@ -107,7 +122,7 @@ class AuthStateNotifier extends _$AuthStateNotifier {
 
   return AuthState(
     user: user,
-    isGuest: isGuest,
+    isGuest: signedIn ? false : isGuest,
     zip: zip,
     zone: zone,
     location: location,
@@ -119,7 +134,7 @@ class AuthStateNotifier extends _$AuthStateNotifier {
     try {
       final res = await _client
           .from('profiles')
-          .select('zip, zone, location')
+          .select('zip, zone, location, frost_override_zone, frost_override_last, frost_override_first')
           .eq('id', userId)
           .maybeSingle();
       return res;
@@ -129,50 +144,47 @@ class AuthStateNotifier extends _$AuthStateNotifier {
   }
 
   Future<void> signUp({required String email, required String password}) async {
-  if (!AppConstants.cloudAccountEnabled) {
-    state = AsyncError(
-      Exception(AppConstants.cloudAccountUnavailableMessage),
-      StackTrace.current,
-    );
-    return;
-  }
   try {
     final user = await ref.read(authServiceProvider).signUp(
       email: email, password: password,
     );
+    final prefs = await ref.read(sharedPrefsProvider.future);
+    await prefs.setBool(_guestKey, false);
+    await GardenSyncService().migrateGuestGardenAndSync();
+    _refreshGardenProviders();
     final current = state.value ?? const AuthState();
     state = AsyncData(current.copyWith(user: user, isGuest: false));
-  } catch (e) {
-    state = AsyncError(e, StackTrace.current);
+  } catch (e, st) {
+    state = AsyncError(Exception(friendlyCloudError(e)), st);
+    rethrow;
   }
 }
 
   Future<void> signIn({required String email, required String password}) async {
-  if (!AppConstants.cloudAccountEnabled) {
-    state = AsyncError(
-      Exception(AppConstants.cloudAccountUnavailableMessage),
-      StackTrace.current,
-    );
-    return;
-  }
-  // NOTIFIER SIGNIN START: email=$email
   try {
     final user = await ref.read(authServiceProvider).signIn(
       email: email, password: password,
     );
-    // NOTIFIER SIGNIN GOT USER: ${user?.id}
     final prefs = await ref.read(sharedPrefsProvider.future);
+    await prefs.setBool(_guestKey, false);
 
     String? zip = prefs.getString(_zipKey);
     String? zone = prefs.getString(_zoneKey);
     String? location = prefs.getString('user_location');
 
+    await GardenSyncService().migrateGuestGardenAndSync();
+    _refreshGardenProviders();
+
+    zip = prefs.getString(_zipKey) ?? zip;
+    zone = prefs.getString(_zoneKey) ?? zone;
+    location = prefs.getString('user_location') ?? location;
+
     if (zip == null || zone == null) {
       final profile = await _fetchProfile(user.id);
       if (profile != null) {
-        zip = profile['zip'];
-        zone = profile['zone'];
-        location = profile['location'];
+        zip = profile['zip'] ?? zip;
+        zone = profile['zone'] ?? zone;
+        location = profile['location'] ?? location;
         if (zip != null) await prefs.setString(_zipKey, zip);
         if (zone != null) await prefs.setString(_zoneKey, zone);
         if (location != null) await prefs.setString('user_location', location);
@@ -193,8 +205,8 @@ class AuthStateNotifier extends _$AuthStateNotifier {
       location: location,
     ));
   } catch (e, st) {
-    // NOTIFIER SIGNIN ERROR: $e
-    state = AsyncError(e, st);
+    state = AsyncError(Exception(friendlyCloudError(e)), st);
+    rethrow;
   }
 }
 
@@ -249,6 +261,7 @@ class AuthStateNotifier extends _$AuthStateNotifier {
           'zone':     zone,
           'location': location,
         });
+        unawaited(GardenSyncService().syncIfSignedIn());
       } catch (_) {
         // ZIP and zone are already stored on the phone.
       }
@@ -283,40 +296,46 @@ class AuthStateNotifier extends _$AuthStateNotifier {
   if (userId == null) return;
 
   try {
-    // Single atomic database function handles all cascade deletes
+    await StorageService().deleteAllPhotosForCurrentUser();
     await _client.rpc('delete_user_account', params: {'user_id': userId});
-    
-    // Clear local preferences
+    await _client.auth.signOut();
+
     final prefs = await ref.read(sharedPrefsProvider.future);
     await prefs.clear();
-    
-    // Update state
-    state = AsyncData(const AuthState());
-    
+    await LocalGardenStore().clearAllLocalGardenData();
+    await prefs.setBool(_guestKey, true);
+
+    state = AsyncData(const AuthState(isGuest: true, areaSkipped: false));
   } catch (e) {
-    throw Exception('Failed to delete account: ${e.toString()}');
+    throw Exception(friendlyCloudError(
+      e,
+      fallback: 'Could not delete the account. Try again when the phone is online.',
+    ));
   }
 }
 
   Future<void> signOut() async {
+    try {
+      await GardenSyncService().syncIfSignedIn();
+    } catch (_) {}
     await ref.read(authServiceProvider).signOut();
     final prefs = await ref.read(sharedPrefsProvider.future);
-    
-    // Clear all locally cached user data
-    await prefs.remove('user_zip');
-    await prefs.remove('user_zone');
-    await prefs.remove('user_location');
-    await prefs.remove(_guestKey);
-    await prefs.remove(_areaSkippedKey);
-    
+    await prefs.setBool(_guestKey, true);
+    await LocalGardenStore().markGardenOwner(guestUserId);
+
     final current = state.value ?? const AuthState();
     state = AsyncData(current.copyWith(
-      user: null, 
-      isGuest: false,
-      zip: null,
-      zone: null,
-      location: null,
+      user: null,
+      isGuest: true,
     ));
+  }
+
+  void _refreshGardenProviders() {
+    ref.invalidate(gardensProvider);
+    ref.invalidate(gardenNotifierProvider);
+    ref.invalidate(gardenPlantIdsProvider);
+    ref.invalidate(gardenPlantRecordsProvider);
+    ref.invalidate(journalEntriesProvider);
   }
 }
 

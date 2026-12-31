@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../features/gardens/journal_media.dart';
 import 'local_garden_store.dart';
 
 part 'storage_service.g.dart';
@@ -59,10 +60,32 @@ class StorageService {
   }
 
   Future<void> deletePhoto(String publicUrl) async {
-    // Extract path from public URL
-    final uri  = Uri.parse(publicUrl);
-    final path = uri.pathSegments.skipWhile((s) => s != _bucket).skip(1).join('/');
+    final path = journalPhotoObjectPath(publicUrl);
+    if (path == null) return;
     await _client.storage.from(_bucket).remove([path]);
+  }
+
+  /// Removes every journal photo stored under the signed-in user's folder.
+  Future<void> deleteAllPhotosForCurrentUser() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+    final paths = await _listAll(userId);
+    if (paths.isEmpty) return;
+    await _client.storage.from(_bucket).remove(paths);
+  }
+
+  Future<List<String>> _listAll(String prefix) async {
+    final items = await _client.storage.from(_bucket).list(path: prefix);
+    final paths = <String>[];
+    for (final item in items) {
+      final child = '$prefix/${item.name}';
+      if (item.id == null) {
+        paths.addAll(await _listAll(child));
+      } else {
+        paths.add(child);
+      }
+    }
+    return paths;
   }
 
   Future<String?> uploadJournalVideo({required File file, required String gardenId}) async {

@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/og_widgets.dart';
+import '../../../shared/utils/garden_sync.dart';
 import '../../../shared/utils/local_garden_store.dart';
 
 class GardenPlanScreen extends ConsumerStatefulWidget {
@@ -51,42 +52,20 @@ class _GardenPlanScreenState extends ConsumerState<GardenPlanScreen> {
   Future<void> _loadData() async {
     setState(() => _loading = true);
     try {
-      // Load garden dimensions + existing plan
-      final garden = await _client
-          .from('gardens')
-          .select('bed_width_ft, bed_length_ft, layout_plan')
-          .eq('id', widget.gardenId)
-          .single();
-
-      if (garden['bed_width_ft'] != null) {
-        _widthCtrl.text  = garden['bed_width_ft'].toString();
-        _lengthCtrl.text = garden['bed_length_ft'].toString();
-      }
-      if (garden['layout_plan'] != null) {
-        _plan = Map<String, dynamic>.from(garden['layout_plan']);
+      final store = LocalGardenStore();
+      final garden = await store.gardenRow(widget.gardenId);
+      if (garden != null) {
+        final width = garden['bedWidthFt'] ?? garden['bed_width_ft'];
+        final length = garden['bedLengthFt'] ?? garden['bed_length_ft'];
+        if (width != null) _widthCtrl.text = width.toString();
+        if (length != null) _lengthCtrl.text = length.toString();
+        final layout = garden['layoutPlan'] ?? garden['layout_plan'];
+        if (layout is Map) {
+          _plan = Map<String, dynamic>.from(layout);
+        }
       }
 
-      // Load plants in this garden
-      final plants = await _client
-          .from('garden_plants')
-          .select('id, plant_id, custom_name, plants(common_name, emoji, mature_height, companions)')
-          .eq('garden_id', widget.gardenId);
-
-      final remotePlants = List<Map<String, dynamic>>.from(plants);
-      if (remotePlants.isEmpty) {
-        throw StateError('no remote garden plants');
-      }
-
-      setState(() {
-        _gardenPlants     = remotePlants;
-        _selectedPlantIds = _gardenPlants.map((p) => p['plant_id'] as String).toSet();
-        _quantities = {
-          for (final p in _gardenPlants)
-            p['plant_id'] as String: 1
-        };
-      });
-    } catch (_) {
-      final rows = await LocalGardenStore().gardenPlants(widget.gardenId);
+      final rows = await store.gardenPlants(widget.gardenId);
       final plants = rows
           .map((row) => {
                 'id': row['id'],
@@ -131,11 +110,11 @@ class _GardenPlanScreenState extends ConsumerState<GardenPlanScreen> {
     setState(() => _generating = true);
 
     try {
-      // Save dimensions
-      await _client.from('gardens').update({
-        'bed_width_ft':  width,
-        'bed_length_ft': length,
-      }).eq('id', widget.gardenId);
+      await LocalGardenStore().updateGardenFields(widget.gardenId, {
+        'bedWidthFt': width,
+        'bedLengthFt': length,
+      });
+      await syncGardenAfterLocalChange();
 
       // Fetch full plant data for selected plants
       final selectedPlants = _gardenPlants
@@ -144,14 +123,27 @@ class _GardenPlanScreenState extends ConsumerState<GardenPlanScreen> {
 
       final plantIds = selectedPlants.map((p) => p['plant_id']).toList();
 
-      final plantData = await _client
-          .from('plants')
-          .select('id, common_name, emoji, mature_height, companions, pests_diseases, watering_tips, soil_requirements')
-          .inFilter('id', plantIds);
-
       final plantMap = <String, Map<String, dynamic>>{};
-      for (final p in (plantData as List)) {
-        plantMap[p['id'] as String] = Map<String, dynamic>.from(p);
+      try {
+        final plantData = await _client
+            .from('plants')
+            .select('id, common_name, emoji, mature_height, companions, pests_diseases, watering_tips, soil_requirements')
+            .inFilter('id', plantIds);
+        for (final p in (plantData as List)) {
+          plantMap[p['id'] as String] = Map<String, dynamic>.from(p);
+        }
+      } catch (_) {}
+      for (final selected in selectedPlants) {
+        final id = selected['plant_id'] as String;
+        if (plantMap.containsKey(id)) continue;
+        final nested = selected['plants'] as Map<String, dynamic>? ?? {};
+        plantMap[id] = {
+          'id': id,
+          'common_name': nested['common_name'] ?? selected['custom_name'] ?? 'Plant',
+          'emoji': nested['emoji'] ?? '🌱',
+          'mature_height': nested['mature_height'] ?? '',
+          'companions': nested['companions'] ?? const [],
+        };
       }
 
       // ── Build grid ────────────────────────────────────
@@ -323,9 +315,10 @@ class _GardenPlanScreenState extends ConsumerState<GardenPlanScreen> {
     if (_plan == null) return;
     setState(() => _saving = true);
     try {
-      await _client.from('gardens').update({
-        'layout_plan': _plan,
-      }).eq('id', widget.gardenId);
+      await LocalGardenStore().updateGardenFields(widget.gardenId, {
+        'layoutPlan': _plan,
+      });
+      await syncGardenAfterLocalChange();
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -346,9 +339,10 @@ class _GardenPlanScreenState extends ConsumerState<GardenPlanScreen> {
     });
 
     try {
-      await _client.from('gardens').update({
-        'layout_plan': updatedPlan,
-      }).eq('id', widget.gardenId);
+      await LocalGardenStore().updateGardenFields(widget.gardenId, {
+        'layoutPlan': updatedPlan,
+      });
+      await syncGardenAfterLocalChange();
 
       if (mounted) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();

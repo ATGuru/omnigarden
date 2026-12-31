@@ -25,7 +25,10 @@ class SettingsScreen extends ConsumerWidget {
     final location  = authAsync.value?.location ??
         ((authAsync.value?.hasArea ?? false) ? authAsync.value!.zone! : 'No area set');
     final zip       = authAsync.value?.zip ?? '—';
-    final email     = authAsync.value?.user?.email ?? 'This phone';
+    final signedIn  = authAsync.value?.isAuthenticated ?? false;
+    final email     = signedIn
+        ? (authAsync.value?.user?.email ?? 'Signed in')
+        : 'This phone';
     const cloudOn   = AppConstants.cloudAccountEnabled;
 
     return Scaffold(
@@ -44,15 +47,37 @@ class SettingsScreen extends ConsumerWidget {
           _SectionHeader(label: 'Account'),
           _ActionRow(
             emoji: '👤',
-            label: cloudOn ? 'Signed in as' : 'Garden saved on',
-            value: cloudOn ? email : 'This phone',
+            label: signedIn ? 'Signed in as' : 'Garden saved on',
+            value: email,
           ),
-          if (!cloudOn) ...[
+          if (cloudOn && !signedIn) ...[
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
-                AppConstants.cloudAccountUnavailableMessage,
+                'Signing in is optional. Your garden stays on this phone, and a free account can keep a copy online.',
+                style: AppTypography.bodyS(color: AppColors.warmGray),
+              ),
+            ),
+            const SizedBox(height: 8),
+            _ActionRow(
+              emoji: '✉️',
+              label: 'Sign in',
+              onTap: () => context.push('/sign-in'),
+            ),
+            const SizedBox(height: 8),
+            _ActionRow(
+              emoji: '🌱',
+              label: 'Create account',
+              onTap: () => context.push('/sign-up'),
+            ),
+          ],
+          if (cloudOn && signedIn) ...[
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(
+                'Gardens, plants, journal notes, tasks, custom varieties, frost dates, and your area sync to this account. Photos and videos also upload when the phone is online.',
                 style: AppTypography.bodyS(color: AppColors.warmGray),
               ),
             ),
@@ -79,7 +104,7 @@ class SettingsScreen extends ConsumerWidget {
             label: 'This week’s tasks',
             onTap: () => context.push('/weekly-tasks'),
           ),
-          if (cloudOn) ...[
+          if (cloudOn && signedIn) ...[
             const SizedBox(height: 8),
             _ActionRow(
               emoji: '🔑',
@@ -220,7 +245,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
 
-          if (cloudOn) ...[
+          if (cloudOn && signedIn) ...[
             // ── Session ───────────────────────────────────────
             _SectionHeader(label: 'Session'),
             GestureDetector(
@@ -282,7 +307,7 @@ class SettingsScreen extends ConsumerWidget {
         backgroundColor: AppColors.charcoal,
         title: Text('Sign out?', style: AppTypography.sectionTitle()),
         content: Text(
-          'Your gardens and data are saved in the cloud.',
+          'Your garden stays on this phone, and the online copy stays with the account. You can keep using OmniGarden as a guest.',
           style: AppTypography.bodyS(),
         ),
         actions: [
@@ -349,14 +374,14 @@ class SettingsScreen extends ConsumerWidget {
             backgroundColor: AppColors.charcoal,
             title: Text('Data Removed', style: AppTypography.sectionTitle()),
             content: Text(
-              'Your data has been removed.\n\nContact support to fully delete your authentication record.',
+              'Your account and its online garden data have been removed. You can keep using OmniGarden on this phone as a guest.',
               style: AppTypography.bodyS(),
             ),
             actions: [
               TextButton(
                 onPressed: () {
                   Navigator.pop(context);
-                  context.go('/onboarding');
+                  context.go('/zip-entry');
                 },
                 child: Text('OK', style: TextStyle(color: AppColors.leaf)),
               ),

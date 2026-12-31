@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -15,27 +14,12 @@ import '../../plants/zone_browse.dart';
 import '../../../shared/utils/local_garden_store.dart';
 import '../frost_dates.dart';
 
-final _client = Supabase.instance.client;
-
 final userCalendarPlantsProvider = FutureProvider<List<Plant>>((ref) async {
   final plantIds = <String>{};
-  final userId = _client.auth.currentUser?.id;
-  if (userId != null) {
-    try {
-      final res = await _client
-          .from('garden_plants')
-          .select('plant_id, gardens!inner(user_id)')
-          .eq('gardens.user_id', userId);
-      plantIds.addAll((res as List).map((r) => r['plant_id'] as String));
-    } catch (_) {}
-  }
-
-  if (plantIds.isEmpty) {
-    final store = ref.read(localGardenStoreProvider);
-    final gardens = await store.gardens();
-    for (final garden in gardens) {
-      plantIds.addAll(await store.gardenPlantIds(garden.id));
-    }
+  final store = ref.read(localGardenStoreProvider);
+  final gardens = await store.gardens();
+  for (final garden in gardens) {
+    plantIds.addAll(await store.gardenPlantIds(garden.id));
   }
 
   if (plantIds.isEmpty) return [];

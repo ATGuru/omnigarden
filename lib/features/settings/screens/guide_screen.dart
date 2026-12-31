@@ -345,9 +345,7 @@ class GuideScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    AppConstants.cloudAccountEnabled
-                        ? 'Sign out is under Session. It logs you out and keeps your cloud data. Delete account, under Danger Zone, removes your gardens, plants, journal entries, and profile data. Fully removing the login itself may still need a note to support, which the app tells you after the delete.'
-                        : 'Online accounts are unavailable for now. Your garden stays on this phone. Open Settings and use Back up my garden to save one file with your gardens, journal photos, tasks, and settings. Restore from backup puts that file back after a reinstall. The app asks before replacing what is already on the phone.',
+                    'Guest mode is the default. Sign in from Settings if you want an online copy. The first time a guest signs in, the garden already on this phone moves to the account. Sign out leaves that garden on the phone so you can keep using the app. Delete account removes the login and the online garden data.',
                     style: AppTypography.bodyS(color: AppColors.warmGray).copyWith(height: 1.5),
                   ),
                 ],

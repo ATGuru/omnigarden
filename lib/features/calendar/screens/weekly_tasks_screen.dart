@@ -7,6 +7,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/og_widgets.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../settings/notification_preferences.dart';
+import '../../../shared/utils/garden_sync.dart';
 import '../frost_dates.dart';
 import '../garden_task_loader.dart';
 import '../garden_task_store.dart';
@@ -38,6 +39,7 @@ class _WeeklyTasksScreenState extends ConsumerState<WeeklyTasksScreen> {
 
   Future<void> _toggleDone(GardenTask task) async {
     await ref.read(gardenTaskStoreProvider).setDone(task.id, !task.done);
+    await syncGardenAfterLocalChange();
     ref.invalidate(completedGardenTaskIdsProvider);
   }
 

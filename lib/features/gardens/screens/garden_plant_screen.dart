@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -11,28 +10,18 @@ import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/og_widgets.dart';
 import '../../../shared/utils/storage_service.dart';
 import '../../../shared/utils/local_garden_store.dart';
+import '../../../shared/utils/garden_sync.dart';
 import '../../plants/models/plant.dart';
 import '../../plants/providers/plant_providers.dart';
 import '../garden_display.dart';
 import '../journal_media.dart';
 import '../providers/garden_provider.dart';
 
-final _client = Supabase.instance.client;
-
 // Fetch garden_plant record (personal instance)
 final gardenPlantInstanceProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, gardenPlantId) async {
-  try {
-    final res = await _client
-        .from('garden_plants')
-        .select()
-        .eq('id', gardenPlantId)
-        .single();
-    return res;
-  } catch (_) {
-    final local = await ref.read(localGardenStoreProvider).gardenPlantInstance(gardenPlantId);
-    if (local != null) return local;
-    rethrow;
-  }
+  final local = await ref.read(localGardenStoreProvider).gardenPlantInstance(gardenPlantId);
+  if (local != null) return local;
+  throw StateError('That plant is not in this garden.');
 });
 
 class GardenPlantScreen extends ConsumerStatefulWidget {
@@ -93,24 +82,15 @@ class _GardenPlantScreenState extends ConsumerState<GardenPlantScreen> {
   Future<void> _save() async {
     setState(() => _saving = true);
     try {
-      try {
-        await _client.from('garden_plants').update({
-          'notes':       _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
-          'custom_name': _nameCtrl.text.trim().isEmpty ? null : _nameCtrl.text.trim(),
-          'status':      _status,
-          'planted_date': _plantedDate?.toIso8601String().split('T').first,
-          'photo_urls':  _photoUrls,
-        }).eq('id', widget.gardenPlantId);
-      } catch (_) {
-        await ref.read(localGardenStoreProvider).updateGardenPlant(
-          gardenPlantId: widget.gardenPlantId,
-          notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
-          customName: _nameCtrl.text.trim().isEmpty ? null : _nameCtrl.text.trim(),
-          status: _status,
-          plantedDate: _plantedDate?.toIso8601String().split('T').first,
-          photoUrls: _photoUrls,
-        );
-      }
+      await ref.read(localGardenStoreProvider).updateGardenPlant(
+        gardenPlantId: widget.gardenPlantId,
+        notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
+        customName: _nameCtrl.text.trim().isEmpty ? null : _nameCtrl.text.trim(),
+        status: _status,
+        plantedDate: _plantedDate?.toIso8601String().split('T').first,
+        photoUrls: _photoUrls,
+      );
+      await syncGardenAfterLocalChange();
 
       ref.invalidate(gardenPlantInstanceProvider(widget.gardenPlantId));
 

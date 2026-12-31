@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -17,41 +16,26 @@ import '../../plants/models/plant.dart';
 import '../../plants/providers/plant_providers.dart';
 import '../../calendar/frost_dates.dart';
 
-final _client = Supabase.instance.client;
-
 // Fetch plants from user's gardens with their garden name and indoor start date
 final startingSoonProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final userId = _client.auth.currentUser?.id;
   final zone = ref.read(authStateNotifierProvider).value?.zone;
   final frost = await ref.read(frostDatesProvider.future);
 
   List<Map<String, dynamic>> res = [];
-  if (userId != null) {
-    try {
-      final remote = await _client
-          .from('garden_plants')
-          .select('plant_id, gardens!inner(id, name, emoji, user_id)')
-          .eq('gardens.user_id', userId);
-      res = List<Map<String, dynamic>>.from(remote as List);
-    } catch (_) {}
-  }
-
-  if (res.isEmpty) {
-    final store = ref.read(localGardenStoreProvider);
-    final gardens = await store.gardens();
-    for (final garden in gardens) {
-      final plants = await store.gardenPlants(garden.id);
-      for (final plant in plants) {
-        res.add({
-          'plant_id': plant['plantId'],
-          'gardens': {
-            'id': garden.id,
-            'name': garden.name,
-            'emoji': garden.emoji,
-            'user_id': garden.userId,
-          },
-        });
-      }
+  final store = ref.read(localGardenStoreProvider);
+  final gardens = await store.gardens();
+  for (final garden in gardens) {
+    final plants = await store.gardenPlants(garden.id);
+    for (final plant in plants) {
+      res.add({
+        'plant_id': plant['plantId'],
+        'gardens': {
+          'id': garden.id,
+          'name': garden.name,
+          'emoji': garden.emoji,
+          'user_id': garden.userId,
+        },
+      });
     }
   }
 

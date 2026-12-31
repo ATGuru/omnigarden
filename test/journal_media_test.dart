@@ -11,6 +11,23 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  test('stored journal photo URLs still resolve to the owner folder path', () {
+    expect(
+      journalPhotoObjectPath(
+        'https://example.supabase.co/storage/v1/object/public/journal-photos/user-1/garden-1/photo.jpg',
+      ),
+      'user-1/garden-1/photo.jpg',
+    );
+    expect(
+      journalPhotoObjectPath(
+        'https://example.supabase.co/storage/v1/object/sign/journal-photos/user-1/garden-1/photo.jpg?token=abc',
+      ),
+      'user-1/garden-1/photo.jpg',
+    );
+    expect(journalPhotoObjectPath('user-1/garden-1/photo.jpg'), 'user-1/garden-1/photo.jpg');
+    expect(journalPhotoObjectPath('/data/user/0/photo.jpg'), isNull);
+  });
+
   test('one photo stays a plain URL and several photos round-trip as JSON', () {
     expect(encodeJournalPhotos(['/tmp/a.jpg']), '/tmp/a.jpg');
     final encoded = encodeJournalPhotos(['/tmp/a.jpg', '/tmp/b.jpg']);

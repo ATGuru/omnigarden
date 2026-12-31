@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../features/auth/providers/auth_provider.dart';
+import '../../../shared/utils/local_garden_store.dart';
 import '../utils/export_service.dart';
 
 class ExportCalendarScreen extends ConsumerStatefulWidget {
@@ -24,28 +24,20 @@ class _ExportCalendarScreenState extends ConsumerState<ExportCalendarScreen> {
       final location = auth?.location ?? zone;
 
       // Fetch all garden plants with their calendar data
-      final userId = Supabase.instance.client.auth.currentUser?.id;
-      final gardens = await Supabase.instance.client
-          .from('gardens').select('id').eq('user_id', userId!);
-      final gardenIds = (gardens as List).map((g) => g['id']).toList();
-
-      final plantRows = gardenIds.isEmpty ? [] : await Supabase.instance.client
-          .from('garden_plants')
-          .select('plant_id, plants(common_name, emoji, plant_calendar(*))')
-          .inFilter('garden_id', gardenIds);
-
-      final plants = plantRows.map((row) {
-        final plant = row['plants'] as Map<String, dynamic>? ?? {};
-        final calendars = plant['plant_calendar'] as List? ?? [];
-        final calendar = calendars.isNotEmpty
-            ? calendars.firstWhere((c) => c['zone'] == zone, orElse: () => calendars.first)
-            : {};
-        return {
-          'common_name': plant['common_name'] ?? '',
-          'emoji': plant['emoji'] ?? '🌱',
-          'calendar': calendar,
-        };
-      }).toList();
+      final store = LocalGardenStore();
+      final gardens = await store.gardens();
+      final plants = <Map<String, dynamic>>[];
+      for (final garden in gardens) {
+        final rows = await store.gardenPlants(garden.id);
+        for (final row in rows) {
+          final nested = row['plants'] as Map<String, dynamic>? ?? {};
+          plants.add({
+            'common_name': nested['common_name'] ?? row['customName'] ?? '',
+            'emoji': nested['emoji'] ?? '🌱',
+            'calendar': <String, dynamic>{},
+          });
+        }
+      }
 
       await ExportService().exportCalendarPdf(
         zone: zone,

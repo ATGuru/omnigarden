@@ -29,7 +29,7 @@ void main() {
     expect(settings, contains('Restore from backup'));
     expect(settings, isNot(contains('Export All Data')));
     expect(settings, contains('cloudAccountEnabled'));
-    expect(settings, contains('cloudAccountUnavailableMessage'));
+    expect(settings, contains('Sign in'));
   });
 
   testWidgets('backup screen stays usable at font scale 1.5', (tester) async {
@@ -70,9 +70,9 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('onboarding hides sign-in while cloud accounts are paused',
+  testWidgets('onboarding offers optional sign-in and guest mode',
       (tester) async {
-    expect(AppConstants.cloudAccountEnabled, isFalse);
+    expect(AppConstants.cloudAccountEnabled, isTrue);
 
     await tester.pumpWidget(
       const ProviderScope(
@@ -84,12 +84,12 @@ void main() {
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Create Account'), findsNothing);
-    expect(find.text('Sign In'), findsNothing);
-    expect(find.text('Continue on this phone'), findsOneWidget);
+    expect(find.text('Create Account'), findsOneWidget);
+    expect(find.text('Sign In'), findsOneWidget);
+    expect(find.text('Skip for now — Guest mode'), findsOneWidget);
     expect(
       find.textContaining('Online accounts are unavailable'),
-      findsOneWidget,
+      findsNothing,
     );
 
     await tester.runAsync(

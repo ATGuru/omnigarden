@@ -32,7 +32,7 @@ Release page: https://github.com/ATGuru/omnigarden/releases/tag/v1.0.1-beta
 - 🔔 Planting and harvest reminders via push notifications
 - 🌙 Lunar gardening calendar
 - 💾 Local garden backup and restore
-- 🔒 Online accounts and cloud sync (paused until the account service is back)
+- 🔒 Optional sign-in and cloud sync. Guest mode stays the default.
 
 ## Tech Stack
 - Flutter 3.41.4 for the 1.0.1 release build. Analyze and test were checked on Flutter 3.50.1 (stable, Dart 3.14.0). GitHub Actions uses the current stable channel.
